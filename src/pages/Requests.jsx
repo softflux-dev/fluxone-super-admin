@@ -161,7 +161,7 @@ export default function Requests() {
         <EmptyState icon={TriangleAlert} title="Could not load requests" body={error.message} action={<Button variant="secondary" onClick={reload}><RefreshCw className="size-4" aria-hidden />Try again</Button>} />
       ) : (
         <TableCard title="List of change requests" description="Profile update requests from Company Admins, newest first">
-          <div className="overflow-x-auto overscroll-x-contain">
+          <div className="relative overflow-x-auto overscroll-x-contain">
             <table className="w-full min-w-[600px] text-sm" aria-busy={loading}>
               <thead><tr>
                 <th className={th}>Request</th><th className={th}>Company</th><th className={`${th} hidden xl:table-cell`}>Admin email</th>

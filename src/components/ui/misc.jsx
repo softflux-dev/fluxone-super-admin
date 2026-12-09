@@ -156,12 +156,12 @@ export function CountUp({ value, className }) {
 export function DateRange({ from, to, onChange }) {
   const cls = 'h-11 rounded-xl border border-transparent bg-white px-3 text-base sm:text-sm shadow-input outline-none transition-[box-shadow] duration-150 hover:shadow-[0_0_0_1px_hsl(214_20%_72%)] focus-visible:shadow-[0_0_0_2px_#8e238f,0_0_0_5px_#8e238f26]'
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex w-full items-center gap-2 lg:w-auto">
       <label className="sr-only" htmlFor="dr-from">Created from</label>
-      <input id="dr-from" type="date" value={from} max={to || undefined} onChange={(e) => onChange({ from: e.target.value, to })} className={cls} />
+      <input id="dr-from" type="date" value={from} max={to || undefined} onChange={(e) => onChange({ from: e.target.value, to })} className={`min-w-0 flex-1 lg:flex-none ${cls}`} />
       <span className="text-muted-foreground" aria-hidden>→</span>
       <label className="sr-only" htmlFor="dr-to">Created to</label>
-      <input id="dr-to" type="date" value={to} min={from || undefined} onChange={(e) => onChange({ from, to: e.target.value })} className={cls} />
+      <input id="dr-to" type="date" value={to} min={from || undefined} onChange={(e) => onChange({ from, to: e.target.value })} className={`min-w-0 flex-1 lg:flex-none ${cls}`} />
     </div>
   )
 }
@@ -172,7 +172,7 @@ const T_CLS = { success: 'bg-emerald-600', error: 'bg-red-600', info: 'bg-deep' 
 export function Toasts() {
   const { toasts, dismissToast } = useStore()
   return (
-    <div className="pointer-events-none fixed right-4 bottom-4 z-[70] flex w-[min(92vw,380px)] flex-col gap-2" role="region" aria-label="Notifications">
+    <div className="pointer-events-none fixed right-4 bottom-4 z-[70] flex w-[min(calc(100vw-2rem),380px)] flex-col gap-2" role="region" aria-label="Notifications">
       <div role="status" aria-live="polite" className="flex flex-col gap-2">
         <AnimatePresence initial={false}>
           {toasts.map((t) => {

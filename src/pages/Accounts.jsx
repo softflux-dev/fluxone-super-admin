@@ -102,7 +102,7 @@ export default function Accounts() {
         </div>
 
         {/* Desktop: table */}
-        <div className="hidden overflow-x-auto overscroll-x-contain md:block">
+        <div className="relative hidden overflow-x-auto overscroll-x-contain md:block">
           <table className="w-full min-w-[860px] text-sm">
             <thead><tr>
               <th className={th}>ID</th><th className={`${th} min-w-[11rem]`}>Company</th><th className={`${th} min-w-[9rem]`}>Location</th>

@@ -100,7 +100,7 @@ export default function Dashboard() {
               <div><h2 id="recent-h" className="text-base font-semibold">Recent companies</h2><p className="text-[13px] text-muted-foreground">Newest accounts on the platform</p></div>
               <Link to="/accounts" className="rounded-lg px-2 py-1 text-[13px] font-semibold text-primary transition-colors hover:bg-accent">View all</Link>
             </div>
-            <div className="overflow-x-auto overscroll-x-contain">
+            <div className="relative overflow-x-auto overscroll-x-contain">
               <table className="w-full min-w-[520px] text-sm">
                 <thead><tr className="bg-muted/50 text-left text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                   <th className="px-5 py-3 sm:pl-6">Company</th><th className="hidden px-4 py-3 md:table-cell">Admin email</th><th className="px-4 py-3">Created</th><th className="px-4 py-3">Status</th><th className="px-5 py-3 sm:pr-6"><span className="sr-only">Action</span></th>
