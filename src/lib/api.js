@@ -1,0 +1,94 @@
+import { useCallback, useEffect, useState } from 'react'
+
+const BASE = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api').replace(/\/$/, '')
+const KEY = 'fx-sa-token'
+
+export const tokenStore = {
+  get: () => sessionStorage.getItem(KEY),
+  set: (t) => sessionStorage.setItem(KEY, t),
+  clear: () => sessionStorage.removeItem(KEY),
+}
+
+export class ApiError extends Error {
+  constructor(message, status = 0, code = null) { super(message); this.status = status; this.code = code }
+}
+
+async function request(method, path, body) {
+  const token = tokenStore.get()
+  let res
+  try {
+    res = await fetch(`${BASE}${path}`, {
+      method,
+      headers: { ...(body ? { 'content-type': 'application/json' } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+    })
+  } catch {
+    throw new ApiError('Cannot reach the server. Check your connection and try again.')
+  }
+  const json = await res.json().catch(() => null)
+  if (res.ok && json?.success !== false) return json?.data ?? null
+  // A rejected token anywhere except the login form means the session is over.
+  if (res.status === 401 && token && !path.startsWith('/super-admin/auth/login')) {
+    tokenStore.clear()
+    window.dispatchEvent(new Event('fx:unauthorized'))
+  }
+  throw new ApiError(json?.error || 'Something went wrong. Please try again.', res.status, json?.code)
+}
+
+export const api = {
+  get: (p) => request('GET', p),
+  post: (p, b) => request('POST', p, b ?? {}),
+  patch: (p, b) => request('PATCH', p, b),
+}
+
+// Loads `path` (skips when null). Keeps the previous data on screen while a refetch runs.
+export function useFetch(path) {
+  const [state, setState] = useState({ data: null, error: null, loading: !!path })
+  const [tick, setTick] = useState(0)
+  useEffect(() => {
+    if (!path) return
+    let live = true
+    setState((s) => ({ ...s, loading: true, error: null }))
+    api.get(path).then(
+      (data) => live && setState({ data, error: null, loading: false }),
+      (error) => live && setState((s) => ({ ...s, error, loading: false })),
+    )
+    return () => { live = false }
+  }, [path, tick])
+  const reload = useCallback(() => setTick((n) => n + 1), [])
+  return { ...state, reload }
+}
+
+export function useDebounced(value, ms = 350) {
+  const [v, setV] = useState(value)
+  useEffect(() => { const t = setTimeout(() => setV(value), ms); return () => clearTimeout(t) }, [value, ms])
+  return v
+}
+
+// Server-sent events over fetch (EventSource cannot send the Bearer header). Reconnects until `signal` aborts.
+export function streamEvents(path, onEvent, signal) {
+  const run = async () => {
+    let delay = 1000
+    while (!signal.aborted) {
+      try {
+        const res = await fetch(`${BASE}${path}`, { headers: { authorization: `Bearer ${tokenStore.get()}` }, signal })
+        if (res.status === 401) return
+        const reader = res.body.getReader(); const dec = new TextDecoder(); let buf = ''
+        delay = 1000
+        for (;;) {
+          const { value, done } = await reader.read()
+          if (done) break
+          buf += dec.decode(value, { stream: true })
+          let i
+          while ((i = buf.indexOf('\n\n')) >= 0) {
+            const frame = buf.slice(0, i); buf = buf.slice(i + 2)
+            const ev = /^event: (.+)$/m.exec(frame)?.[1]; const data = /^data: (.+)$/m.exec(frame)?.[1]
+            if (ev && data) onEvent(ev, JSON.parse(data))
+          }
+        }
+      } catch { if (signal.aborted) return }
+      await new Promise((r) => setTimeout(r, delay)); delay = Math.min(delay * 2, 15000)
+    }
+  }
+  run()
+}

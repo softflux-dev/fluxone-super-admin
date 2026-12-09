@@ -1,0 +1,7 @@
+node_modules
+dist
+.env.local
+dev.log
+ecc-install.log
+.fallow
+.env*.local

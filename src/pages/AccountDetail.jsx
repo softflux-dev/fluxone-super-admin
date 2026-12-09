@@ -1,0 +1,191 @@
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { motion } from 'motion/react'
+import { ArrowLeft, Ban, Briefcase, Building2, CircleCheck, CircleX, Clock, Coins, History, Info, KeyRound, Mail, MapPin, Pencil, Phone, Plus, RefreshCw, Save, Send, ShieldCheck, TriangleAlert, Undo2, UserRound } from 'lucide-react'
+import { useStore } from '@/store'
+import { api, useFetch } from '@/lib/api'
+import { Button } from '@/components/ui/Button'
+import { Avatar, EmptyState, SkeletonRows, StatusBadge, Tabs, panelProps } from '@/components/ui/misc'
+import { parsePhone } from '@/components/ui/fields'
+import { BlockDialog, ErrorNote, ResendLinkDialog, toPayload } from '@/components/CompanyDialogs'
+import { CompanyFields, focusFirst, toForm, validate } from '@/components/CompanyFields'
+import { cn, fmtDate, fmtDateTime } from '@/lib/utils'
+
+const fmtPhone = (p) => { if (!p) return '—'; const x = parsePhone(p); return `${x.dial} ${x.national}` }
+const BY = { super_admin: 'Super Admin', company_admin: 'Company Admin' }
+
+const ACTION_STYLE = {
+  'Account Created': { icon: Plus, cls: 'bg-accent text-primary' },
+  'Account Blocked': { icon: Ban, cls: 'bg-red-50 text-red-600' },
+  'Account Unblocked': { icon: ShieldCheck, cls: 'bg-emerald-50 text-emerald-700' },
+  'Details Updated': { icon: Pencil, cls: 'bg-sky-50 text-sky-700' },
+  'Set-Password Link Resent': { icon: Send, cls: 'bg-amber-50 text-amber-700' },
+  'Change Request Submitted': { icon: Send, cls: 'bg-sky-50 text-sky-700' },
+  'Change Request Cancelled': { icon: Undo2, cls: 'bg-slate-100 text-slate-600' },
+  'Change Request Approved': { icon: CircleCheck, cls: 'bg-emerald-50 text-emerald-700' },
+  'Change Request Rejected': { icon: CircleX, cls: 'bg-red-50 text-red-600' },
+}
+
+function Info2({ icon: Icon, label, children }) {
+  return (
+    <div className="flex items-start gap-3 py-3">
+      <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground"><Icon className="size-4" aria-hidden /></span>
+      <div className="min-w-0"><dt className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{label}</dt><dd className="mt-0.5 text-sm font-medium break-words">{children || '—'}</dd></div>
+    </div>
+  )
+}
+
+// Mounted only while the History tab is open, so it fetches fresh data each time it is shown.
+function Timeline({ id }) {
+  const { data, error, loading, reload } = useFetch(`/super-admin/companies/${id}/history`)
+  if (error) return <ErrorNote>{error.message} <button type="button" onClick={reload} className="ml-2 font-bold underline">Retry</button></ErrorNote>
+  if (!data && loading) return <table className="w-full"><tbody><SkeletonRows rows={4} cols={3} /></tbody></table>
+  if (!data?.length) return <EmptyState icon={History} title="No history yet" body="Actions on this company will appear here." />
+  return (
+    <ol className="relative space-y-1">
+      <span aria-hidden className="absolute top-3 bottom-3 left-[19px] w-px bg-border" />
+      {data.map((h, i) => {
+        const s = ACTION_STYLE[h.action] || ACTION_STYLE['Details Updated']
+        return (
+          <motion.li key={h.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, delay: Math.min(i, 8) * 0.04, ease: 'easeOut' }} className="relative flex gap-4 rounded-2xl p-2 pr-3 transition-colors duration-150 hover:bg-muted/50">
+            <span className={cn('relative z-10 grid size-10 shrink-0 place-items-center rounded-full ring-4 ring-white', s.cls)}><s.icon className="size-[18px]" aria-hidden /></span>
+            <div className="min-w-0 flex-1 pt-0.5">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4"><p className="text-sm font-semibold">{h.action}</p><p className="tnum flex items-center gap-1.5 text-xs text-muted-foreground"><Clock className="size-3" aria-hidden />{fmtDateTime(h.at)}</p></div>
+              <p className="text-xs text-muted-foreground">Done by {BY[h.by] || h.by}</p>
+              {h.notes && <p className="mt-1 text-[13px] text-pretty text-slate-700">{h.notes}</p>}
+            </div>
+          </motion.li>
+        )
+      })}
+    </ol>
+  )
+}
+
+export default function AccountDetail() {
+  const { id } = useParams()
+  const [params, setParams] = useSearchParams()
+  const navigate = useNavigate()
+  const { toast } = useStore()
+  const { data: company, error, reload } = useFetch(`/super-admin/companies/${id}`)
+
+  const [tab, setTab] = useState('overview')
+  const [editing, setEditing] = useState(params.get('edit') === '1')
+  const [blockTarget, setBlockTarget] = useState(null)
+  const [resendTarget, setResendTarget] = useState(null)
+  const [errors, setErrors] = useState({})
+  const [serverError, setServerError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [v, setV] = useState(null)
+  useEffect(() => { document.title = `${company?.name || 'Company'} · Flux One Super Admin` }, [company?.name])
+  useEffect(() => { if (params.has('edit')) setParams({}, { replace: true }) }, []) // eslint-disable-line
+  // Opened with ?edit=1 (row action): fill the form as soon as the company arrives.
+  useEffect(() => { if (company && editing && !v) setV(toForm(company)) }, [company, editing, v])
+
+  if (error && !company) {
+    return error.status === 404 || error.status === 422
+      ? <EmptyState icon={Building2} title="Company not found" body="This company does not exist or was removed." action={<Button variant="secondary" onClick={() => navigate('/accounts')}>Back to accounts</Button>} />
+      : <EmptyState icon={TriangleAlert} title="Could not load this company" body={error.message} action={<Button variant="secondary" onClick={reload}><RefreshCw className="size-4" aria-hidden />Try again</Button>} />
+  }
+  if (!company) return <div className="space-y-6" aria-busy="true" aria-label="Loading company"><div className="surface h-28 animate-pulse" /><div className="surface h-72 animate-pulse" /></div>
+
+  const a = company.admin
+  const current = toForm(company)
+  const emailChanged = v && current.adminEmail.trim().toLowerCase() !== v.adminEmail.trim().toLowerCase()
+  const blocked = company.status === 'blocked'
+  const startEdit = () => { setV(toForm(company)); setErrors({}); setServerError(''); setEditing(true) }
+  const cancel = () => { setV(null); setErrors({}); setServerError(''); setEditing(false) }
+
+  const save = async (e) => {
+    e.preventDefault()
+    const found = validate(v)
+    setErrors(found)
+    if (Object.keys(found).length) return focusFirst(found)
+    setBusy(true); setServerError('')
+    try {
+      await api.patch(`/super-admin/companies/${company.id}`, toPayload(v))
+      toast('success', emailChanged ? 'Details updated. Company Admin signed out and both emails notified.' : 'Company details updated.')
+      cancel(); setBusy(false); reload()
+    } catch (err) {
+      setServerError(err.message); setBusy(false)
+      document.getElementById('edit-company-error')?.focus()
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <Link to="/accounts" className="inline-flex items-center gap-1.5 rounded-lg py-1 text-[13px] font-semibold text-muted-foreground transition-colors hover:text-primary">
+        <ArrowLeft className="size-4" aria-hidden />B2B Accounts
+      </Link>
+
+      <header className="surface flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:p-6">
+        <Avatar name={company.name} size="lg" />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5"><h1 className="text-2xl font-semibold tracking-tight text-balance">{company.name}</h1><StatusBadge status={blocked ? 'Blocked' : 'Active'} /></div>
+          <p className="mt-1.5 text-sm text-muted-foreground"><span className="font-mono text-xs font-bold text-primary">{company.ref}</span> · {company.industry} · {[company.city, company.country].filter(Boolean).join(', ')} · Created {fmtDate(company.createdAt)}</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {!editing && tab === 'overview' && <Button variant="secondary" onClick={startEdit}><Pencil className="size-4" aria-hidden />Edit</Button>}
+          {!company.passwordSet && <Button variant="secondary" onClick={() => setResendTarget(company)}><Send className="size-4" aria-hidden />Resend password link</Button>}
+          <Button variant={blocked ? 'success' : 'danger'} onClick={() => setBlockTarget(company)}>
+            {blocked ? <><ShieldCheck className="size-4" aria-hidden />Unblock</> : <><Ban className="size-4" aria-hidden />Block</>}
+          </Button>
+        </div>
+      </header>
+
+      {blocked && company.blockedReason && (
+        <p role="status" className="flex items-start gap-3 rounded-2xl bg-red-50 p-4 text-sm text-red-900"><Ban className="mt-0.5 size-4 shrink-0" aria-hidden /><span><b>Blocked.</b> {company.blockedReason}</span></p>
+      )}
+
+      <Tabs id="detail" value={tab} onChange={setTab} tabs={[{ key: 'overview', label: 'Overview', icon: Building2 }, { key: 'history', label: 'History', icon: History }]} />
+
+      <div {...panelProps('detail', tab)}>
+        {tab === 'overview' && (editing && v ? (
+          <motion.form initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22, ease: 'easeOut' }} onSubmit={save} noValidate className="space-y-6">
+            <div id="edit-company-error" tabIndex={-1} className="outline-none"><ErrorNote>{serverError}</ErrorNote></div>
+            <div className="surface p-5 sm:p-6"><CompanyFields v={v} onChange={(n) => { setV(n); setErrors({}); setServerError('') }} errors={errors} current={current} disabled={busy} /></div>
+            {emailChanged && (
+              <p role="status" className="flex items-start gap-3 rounded-2xl bg-amber-50 p-4 text-[13px] text-amber-950 ring-1 ring-amber-300/70 text-pretty">
+                <Mail className="mt-0.5 size-4 shrink-0 text-amber-700" aria-hidden />
+                Changing the login email signs the Company Admin out of every device and emails both the old and new address.
+              </p>
+            )}
+            <div className="sticky bottom-4 z-10 flex flex-col-reverse gap-2 rounded-2xl bg-white/90 p-3 shadow-pop backdrop-blur sm:flex-row sm:justify-end">
+              <Button variant="secondary" onClick={cancel} disabled={busy}>Cancel</Button>
+              <Button type="submit" loading={busy}>{!busy && <Save className="size-4" aria-hidden />}{busy ? 'Saving…' : 'Save changes'}</Button>
+            </div>
+          </motion.form>
+        ) : (
+          <div className="grid gap-6 lg:grid-cols-2">
+            <section className="surface p-5 sm:p-6" aria-labelledby="co-h">
+              <h2 id="co-h" className="text-base font-semibold">Company</h2>
+              <dl className="mt-2 divide-y divide-border/70">
+                <Info2 icon={Building2} label="Company name">{company.name}</Info2>
+                <Info2 icon={Briefcase} label="Industry">{company.industry}</Info2>
+                <Info2 icon={Coins} label="Currency">{company.currency}</Info2>
+                <Info2 icon={MapPin} label="Location">{[company.city, company.state, company.country].filter(Boolean).join(', ')}</Info2>
+                <Info2 icon={MapPin} label="Address">{company.address}</Info2>
+                <Info2 icon={Info} label="Description">{company.description}</Info2>
+              </dl>
+            </section>
+            <section className="surface p-5 sm:p-6" aria-labelledby="ad-h">
+              <div className="flex items-center gap-3"><Avatar name={a.name} src={a.image} size="sm" /><h2 id="ad-h" className="text-base font-semibold">Company admin</h2></div>
+              <dl className="mt-2 divide-y divide-border/70">
+                <Info2 icon={UserRound} label="Name">{a.name}</Info2>
+                <Info2 icon={Mail} label="Login email">{a.email}</Info2>
+                <Info2 icon={Phone} label="Phone">{fmtPhone(a.phone)}</Info2>
+                <Info2 icon={Briefcase} label="Designation">{a.designation}</Info2>
+                <Info2 icon={KeyRound} label="Password">
+                  {company.passwordSet ? 'Set by the Company Admin' : <span className="inline-flex items-center gap-1.5 rounded-md bg-amber-50 px-2 py-0.5 text-xs font-bold text-amber-800">Awaiting — set-password link not used yet</span>}
+                </Info2>
+              </dl>
+            </section>
+          </div>
+        ))}
+        {tab === 'history' && <section className="surface p-5 sm:p-6" aria-label="Company history"><Timeline id={company.id} /></section>}
+      </div>
+
+      <BlockDialog company={blockTarget} onClose={() => setBlockTarget(null)} onDone={reload} />
+      <ResendLinkDialog company={resendTarget} onClose={() => setResendTarget(null)} onDone={reload} />
+    </div>
+  )
+}
