@@ -14,9 +14,9 @@ import { cn, isEmail } from '@/lib/utils'
 function Locked({ label, value, icon: Icon = Lock }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="text-[13px] font-semibold text-slate-700">{label}</span>
-      <div className="flex h-11 items-center justify-between gap-3 rounded-xl bg-muted/70 px-3.5 text-sm text-slate-700">
-        <span className="truncate">{value || '—'}</span><Icon className="size-4 shrink-0 text-slate-400" aria-label="Locked" role="img" />
+      <span className="text-[13px] font-semibold text-zinc-700">{label}</span>
+      <div className="flex h-11 items-center justify-between gap-3 rounded-xl bg-muted/70 px-3.5 text-sm text-zinc-700">
+        <span className="truncate">{value || '—'}</span><Icon className="size-4 shrink-0 text-zinc-400" aria-label="Locked" role="img" />
       </div>
     </div>
   )
@@ -106,19 +106,19 @@ function EmailDialog({ open, onClose }) {
         {step === 'otp' && (
           <motion.form key="o" id="otp-form" onSubmit={verify} initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8, transition: { duration: 0.12 } }} className="space-y-5 pt-1">
             <OtpInput value={code} onChange={(c) => { setCode(c); setCodeError('') }} error={codeError} disabled={lock > 0 || busy} />
-            <p role="alert" className="min-h-5 text-center text-xs font-medium text-red-600">{codeError}</p>
+            <p role="alert" className="min-h-5 text-center text-xs font-semibold text-foreground">{codeError}</p>
             <div className="flex items-center justify-between text-[13px]">
-              <span className={cn('tnum text-muted-foreground', left === 0 && 'font-semibold text-red-600')}>{left === 0 ? 'Code expired' : <>Expires in <b className="font-semibold text-foreground">{mmss}</b></>}</span>
+              <span className={cn('tnum text-muted-foreground', left === 0 && 'font-semibold text-foreground')}>{left === 0 ? 'Code expired' : <>Expires in <b className="font-semibold text-foreground">{mmss}</b></>}</span>
               <button type="button" onClick={resend} disabled={cool > 0} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 font-semibold text-primary transition-colors hover:bg-accent disabled:text-muted-foreground disabled:hover:bg-transparent">
                 <RefreshCw className="size-3.5" aria-hidden />{cool > 0 ? `Resend in ${cool}s` : 'Resend code'}
               </button>
             </div>
-            {lock > 0 && <p className="rounded-xl bg-red-50 p-3 text-center text-xs font-medium text-red-800">Entry locked. Try again in {lock}s.</p>}
+            {lock > 0 && <p className="rounded-xl bg-muted p-3 text-center text-xs font-semibold">Entry locked. Try again in {lock}s.</p>}
           </motion.form>
         )}
         {step === 'done' && (
           <motion.div key="d" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex flex-col items-center py-4 text-center">
-            <motion.span initial={{ scale: 0.25, opacity: 0, filter: 'blur(4px)' }} animate={{ scale: 1, opacity: 1, filter: 'blur(0px)' }} transition={{ type: 'spring', duration: 0.5, bounce: 0 }} className="grid size-16 place-items-center rounded-full bg-emerald-50 text-emerald-600"><CircleCheck className="size-9" aria-hidden /></motion.span>
+            <motion.span initial={{ scale: 0.25, opacity: 0, filter: 'blur(4px)' }} animate={{ scale: 1, opacity: 1, filter: 'blur(0px)' }} transition={{ type: 'spring', duration: 0.5, bounce: 0 }} className="grid size-16 place-items-center rounded-full bg-muted text-foreground"><CircleCheck className="size-9" aria-hidden /></motion.span>
             <p className="mt-4 font-semibold">Email updated</p>
             <p className="mt-1 text-sm text-muted-foreground text-pretty">You have been logged out of all sessions. Sign in again with <b className="text-foreground">{f.email.trim()}</b>.</p>
           </motion.div>
@@ -142,7 +142,7 @@ function SecurityTab() {
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState(false)
   const passed = RULES.filter(([, t]) => t(f.next)).length
-  const tone = ['bg-slate-200', 'bg-red-500', 'bg-orange-500', 'bg-amber-500', 'bg-lime-500', 'bg-emerald-500'][passed]
+  const tone = 'bg-foreground' // one colour: the filled segments and the word below show the strength
   const word = ['', 'Weak', 'Weak', 'Fair', 'Good', 'Strong'][passed]
   const set = (k) => (e) => { setF({ ...f, [k]: e.target.value }); setErrors({}) }
 
@@ -174,12 +174,12 @@ function SecurityTab() {
       <div className="space-y-3">
         <PasswordField id="pw-next" label="New password" required autoComplete="new-password" value={f.next} error={errors.next} onChange={set('next')} disabled={done} />
         <div aria-hidden={!f.next} className={cn('space-y-2.5 transition-opacity duration-200', !f.next && 'opacity-50')}>
-          <div className="flex gap-1.5">{RULES.map((_, i) => <span key={i} className={cn('h-1.5 flex-1 rounded-full transition-colors duration-300', i < passed ? tone : 'bg-slate-200')} />)}</div>
+          <div className="flex gap-1.5">{RULES.map((_, i) => <span key={i} className={cn('h-1.5 flex-1 rounded-full transition-colors duration-300', i < passed ? tone : 'bg-zinc-200')} />)}</div>
           <div className="flex items-center justify-between"><span className="text-xs font-semibold" aria-live="polite">{f.next ? `Strength: ${word}` : 'Strength'}</span></div>
           <ul className="grid grid-cols-2 gap-x-3 gap-y-1.5">
             {RULES.map(([label, t]) => { const ok = t(f.next); return (
-              <li key={label} className={cn('flex items-center gap-1.5 text-xs transition-colors duration-200', ok ? 'font-medium text-emerald-700' : 'text-muted-foreground')}>
-                <span className={cn('grid size-4 place-items-center rounded-full transition-colors duration-200', ok ? 'bg-emerald-600 text-white' : 'bg-slate-200')}>{ok && <Check className="size-3" aria-hidden />}</span>{label}
+              <li key={label} className={cn('flex items-center gap-1.5 text-xs transition-colors duration-200', ok ? 'font-medium text-foreground' : 'text-muted-foreground')}>
+                <span className={cn('grid size-4 place-items-center rounded-full transition-colors duration-200', ok ? 'bg-foreground text-white' : 'bg-zinc-200')}>{ok && <Check className="size-3" aria-hidden />}</span>{label}
               </li>) })}
           </ul>
         </div>
@@ -248,8 +248,8 @@ export default function SettingsPage() {
                 <Locked label="Name" value={profile.name} /><Locked label="Designation" value={profile.designation} />
                 <Locked label="Phone number" value={profile.phone ? `${p.dial} ${p.national}` : ''} />
                 <div className="flex flex-col gap-1.5">
-                  <span className="text-[13px] font-semibold text-slate-700">Email</span>
-                  <div className="flex h-11 items-center gap-2 rounded-xl bg-muted/70 pr-1.5 pl-3.5 text-sm text-slate-700"><span className="truncate">{profile.email}</span>
+                  <span className="text-[13px] font-semibold text-zinc-700">Email</span>
+                  <div className="flex h-11 items-center gap-2 rounded-xl bg-muted/70 pr-1.5 pl-3.5 text-sm text-zinc-700"><span className="truncate">{profile.email}</span>
                     <Button size="sm" variant="soft" className="ml-auto" onClick={() => setEmailOpen(true)}><Mail className="size-3.5" aria-hidden />Change</Button></div>
                 </div>
               </div>

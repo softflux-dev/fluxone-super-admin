@@ -1,16 +1,15 @@
 import { Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
+// Flat buttons. `danger` and `success` keep their names so callers stay readable,
+// but neither uses a status colour: danger is dark, success is the brand accent.
 const variants = {
-  primary:
-    'brand-gradient text-white shadow-[0_1px_0_rgb(255_255_255/0.18)_inset,0_8px_18px_-8px_rgb(142_35_143/0.7)] hover:brightness-110',
-  secondary: 'bg-white text-foreground shadow-input hover:bg-muted',
-  soft: 'bg-accent text-accent-foreground hover:bg-[#ecd9ef]',
+  primary: 'bg-primary text-white hover:bg-[#7a1f7b]',
+  secondary: 'border-border bg-white text-foreground hover:bg-muted',
+  soft: 'bg-muted text-foreground hover:bg-zinc-200',
   ghost: 'text-muted-foreground hover:bg-muted hover:text-foreground',
-  danger:
-    'bg-red-600 text-white shadow-[0_8px_18px_-8px_rgb(220_38_38/0.7)] hover:bg-red-700',
-  success:
-    'bg-emerald-600 text-white shadow-[0_8px_18px_-8px_rgb(5_150_105/0.7)] hover:bg-emerald-700',
+  danger: 'bg-foreground text-white hover:bg-zinc-700',
+  success: 'bg-primary text-white hover:bg-[#7a1f7b]',
 }
 const sizes = { sm: 'h-9 px-3 text-[13px] gap-1.5', md: 'h-11 px-4 text-sm gap-2', icon: 'size-10 justify-center' }
 
@@ -22,7 +21,7 @@ export function Button({ variant = 'primary', size = 'md', loading, className, c
       aria-busy={loading || undefined}
       className={cn(
         'inline-flex shrink-0 select-none items-center justify-center rounded-xl border border-transparent font-semibold whitespace-nowrap',
-        'transition-[scale,background-color,box-shadow,filter,color] duration-150 ease-out',
+        'transition-[scale,background-color,color] duration-150 ease-out',
         'enabled:active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-50',
         variants[variant], sizes[size], className,
       )}

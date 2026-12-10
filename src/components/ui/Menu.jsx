@@ -55,7 +55,7 @@ export function Menu({ label, items, className }) {
               style={{ position: 'fixed', right: pos.right, top: pos.top, bottom: pos.bottom, transformOrigin: pos.flip ? 'bottom right' : 'top right' }}
               initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1, transition: { duration: 0.12, ease: 'easeOut' } }}
               exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.1 } }}
-              className="z-[60] min-w-48 overflow-hidden overscroll-contain rounded-2xl bg-white p-1.5 shadow-pop"
+              className="z-[60] min-w-52 overflow-hidden overscroll-contain rounded-xl bg-white p-1 shadow-pop"
             >
               {items.map((it) => (
                 <button
@@ -63,8 +63,7 @@ export function Menu({ label, items, className }) {
                   onClick={() => { close(false); it.onSelect() }}
                   className={cn(
                     'flex h-10 w-full items-center gap-2.5 rounded-xl px-3 text-left text-sm font-medium transition-colors duration-100 outline-none disabled:cursor-not-allowed disabled:opacity-40',
-                    it.danger ? 'text-red-600 hover:bg-red-50 focus-visible:bg-red-50' : 'text-foreground hover:bg-accent focus-visible:bg-accent',
-                    it.success && 'text-emerald-700 hover:bg-emerald-50 focus-visible:bg-emerald-50',
+                    'text-foreground hover:bg-muted focus-visible:bg-muted',
                   )}
                 >
                   {it.icon && <it.icon className="size-4 shrink-0" aria-hidden />}

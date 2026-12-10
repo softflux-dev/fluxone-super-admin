@@ -14,16 +14,18 @@ import { cn, fmtDate, fmtDateTime } from '@/lib/utils'
 const fmtPhone = (p) => { if (!p) return '—'; const x = parsePhone(p); return `${x.dial} ${x.national}` }
 const BY = { super_admin: 'Super Admin', company_admin: 'Company Admin' }
 
+// One neutral look for every event; the icon says what happened.
+const NEUTRAL = 'bg-muted text-foreground'
 const ACTION_STYLE = {
-  'Account Created': { icon: Plus, cls: 'bg-accent text-primary' },
-  'Account Blocked': { icon: Ban, cls: 'bg-red-50 text-red-600' },
-  'Account Unblocked': { icon: ShieldCheck, cls: 'bg-emerald-50 text-emerald-700' },
-  'Details Updated': { icon: Pencil, cls: 'bg-sky-50 text-sky-700' },
-  'Set-Password Link Resent': { icon: Send, cls: 'bg-amber-50 text-amber-700' },
-  'Change Request Submitted': { icon: Send, cls: 'bg-sky-50 text-sky-700' },
-  'Change Request Cancelled': { icon: Undo2, cls: 'bg-slate-100 text-slate-600' },
-  'Change Request Approved': { icon: CircleCheck, cls: 'bg-emerald-50 text-emerald-700' },
-  'Change Request Rejected': { icon: CircleX, cls: 'bg-red-50 text-red-600' },
+  'Account Created': { icon: Plus, cls: NEUTRAL },
+  'Account Blocked': { icon: Ban, cls: NEUTRAL },
+  'Account Unblocked': { icon: ShieldCheck, cls: NEUTRAL },
+  'Details Updated': { icon: Pencil, cls: NEUTRAL },
+  'Set-Password Link Resent': { icon: Send, cls: NEUTRAL },
+  'Change Request Submitted': { icon: Send, cls: NEUTRAL },
+  'Change Request Cancelled': { icon: Undo2, cls: NEUTRAL },
+  'Change Request Approved': { icon: CircleCheck, cls: NEUTRAL },
+  'Change Request Rejected': { icon: CircleX, cls: NEUTRAL },
 }
 
 function Info2({ icon: Icon, label, children }) {
@@ -52,7 +54,7 @@ function Timeline({ id }) {
             <div className="min-w-0 flex-1 pt-0.5">
               <div className="flex flex-wrap items-baseline justify-between gap-x-4"><p className="text-sm font-semibold">{h.action}</p><p className="tnum flex items-center gap-1.5 text-xs text-muted-foreground"><Clock className="size-3" aria-hidden />{fmtDateTime(h.at)}</p></div>
               <p className="text-xs text-muted-foreground">Done by {BY[h.by] || h.by}</p>
-              {h.notes && <p className="mt-1 text-[13px] text-pretty text-slate-700">{h.notes}</p>}
+              {h.notes && <p className="mt-1 text-[13px] text-pretty text-zinc-700">{h.notes}</p>}
             </div>
           </motion.li>
         )
@@ -117,13 +119,13 @@ export default function AccountDetail() {
         <ArrowLeft className="size-4" aria-hidden />B2B Accounts
       </Link>
 
-      <header className="surface flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:p-6">
+      <header className="surface flex flex-wrap items-center gap-5 p-5 sm:p-6">
         <Avatar name={company.name} size="lg" />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-60">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5"><h1 className="text-2xl font-semibold tracking-tight text-balance">{company.name}</h1><StatusBadge status={blocked ? 'Blocked' : 'Active'} /></div>
-          <p className="mt-1.5 text-sm text-muted-foreground"><span className="font-mono text-xs font-bold text-primary">{company.ref}</span> · {company.industry} · {[company.city, company.country].filter(Boolean).join(', ')} · Created {fmtDate(company.createdAt)}</p>
+          <p className="mt-1.5 text-sm text-muted-foreground"><span className="font-mono text-xs font-semibold text-foreground">{company.ref}</span> · {company.industry} · {[company.city, company.country].filter(Boolean).join(', ')} · Created {fmtDate(company.createdAt)}</p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex w-full flex-wrap gap-2 xl:w-auto">
           {!editing && tab === 'overview' && <Button variant="secondary" onClick={startEdit}><Pencil className="size-4" aria-hidden />Edit</Button>}
           {!company.passwordSet && <Button variant="secondary" onClick={() => setResendTarget(company)}><Send className="size-4" aria-hidden />Resend password link</Button>}
           <Button variant={blocked ? 'success' : 'danger'} onClick={() => setBlockTarget(company)}>
@@ -133,7 +135,7 @@ export default function AccountDetail() {
       </header>
 
       {blocked && company.blockedReason && (
-        <p role="status" className="flex items-start gap-3 rounded-2xl bg-red-50 p-4 text-sm text-red-900"><Ban className="mt-0.5 size-4 shrink-0" aria-hidden /><span><b>Blocked.</b> {company.blockedReason}</span></p>
+        <p role="status" className="flex items-start gap-3 rounded-xl bg-muted p-4 text-sm"><Ban className="mt-0.5 size-4 shrink-0" aria-hidden /><span><b>Blocked.</b> {company.blockedReason}</span></p>
       )}
 
       <Tabs id="detail" value={tab} onChange={setTab} tabs={[{ key: 'overview', label: 'Overview', icon: Building2 }, { key: 'history', label: 'History', icon: History }]} />
@@ -144,12 +146,12 @@ export default function AccountDetail() {
             <div id="edit-company-error" tabIndex={-1} className="outline-none"><ErrorNote>{serverError}</ErrorNote></div>
             <div className="surface p-5 sm:p-6"><CompanyFields v={v} onChange={(n) => { setV(n); setErrors({}); setServerError('') }} errors={errors} current={current} disabled={busy} /></div>
             {emailChanged && (
-              <p role="status" className="flex items-start gap-3 rounded-2xl bg-amber-50 p-4 text-[13px] text-amber-950 ring-1 ring-amber-300/70 text-pretty">
-                <Mail className="mt-0.5 size-4 shrink-0 text-amber-700" aria-hidden />
+              <p role="status" className="flex items-start gap-3 rounded-xl bg-muted p-4 text-[13px] ring-1 ring-zinc-300 text-pretty">
+                <Mail className="mt-0.5 size-4 shrink-0" aria-hidden />
                 Changing the login email signs the Company Admin out of every device and emails both the old and new address.
               </p>
             )}
-            <div className="sticky bottom-4 z-10 flex flex-col-reverse gap-2 rounded-2xl bg-white/90 p-3 shadow-pop backdrop-blur sm:flex-row sm:justify-end">
+            <div className="sticky bottom-4 z-10 flex flex-col-reverse gap-2 rounded-xl border border-border bg-white p-3 shadow-pop sm:flex-row sm:justify-end">
               <Button variant="secondary" onClick={cancel} disabled={busy}>Cancel</Button>
               <Button type="submit" loading={busy}>{!busy && <Save className="size-4" aria-hidden />}{busy ? 'Saving…' : 'Save changes'}</Button>
             </div>
@@ -175,7 +177,7 @@ export default function AccountDetail() {
                 <Info2 icon={Phone} label="Phone">{fmtPhone(a.phone)}</Info2>
                 <Info2 icon={Briefcase} label="Designation">{a.designation}</Info2>
                 <Info2 icon={KeyRound} label="Password">
-                  {company.passwordSet ? 'Set by the Company Admin' : <span className="inline-flex items-center gap-1.5 rounded-md bg-amber-50 px-2 py-0.5 text-xs font-bold text-amber-800">Awaiting — set-password link not used yet</span>}
+                  {company.passwordSet ? 'Set by the Company Admin' : <span className="inline-flex items-center gap-1.5 rounded-md bg-muted px-2 py-0.5 text-xs font-semibold">Awaiting — set-password link not used yet</span>}
                 </Info2>
               </dl>
             </section>

@@ -11,8 +11,8 @@ import { CompanyFields, emptyForm, focusFirst, fromForm, validate } from '@/comp
 export function ErrorNote({ children }) {
   if (!children) return null
   return (
-    <p role="alert" className="flex items-start gap-3 rounded-2xl bg-red-50 p-3.5 text-[13px] font-medium text-red-900 text-pretty">
-      <TriangleAlert className="mt-0.5 size-4 shrink-0 text-red-600" aria-hidden />{children}
+    <p role="alert" className="flex items-start gap-3 rounded-xl border border-foreground bg-white p-3.5 text-[13px] font-medium text-foreground text-pretty">
+      <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />{children}
     </p>
   )
 }
@@ -96,7 +96,7 @@ export function BlockDialog({ company: target, onClose, onDone }) {
         <Button variant={blocking ? 'danger' : 'success'} loading={busy} onClick={confirm}>{blocking ? 'Block company' : 'Restore access'}</Button>
       </>}>
       <div className="space-y-4">
-        <div className={`flex items-start gap-3 rounded-2xl p-4 text-sm text-pretty ${blocking ? 'bg-red-50 text-red-900' : 'bg-emerald-50 text-emerald-900'}`}>
+        <div className="flex items-start gap-3 rounded-xl bg-muted p-4 text-sm text-pretty">
           {blocking ? <Ban className="mt-0.5 size-5 shrink-0" aria-hidden /> : <ShieldCheck className="mt-0.5 size-5 shrink-0" aria-hidden />}
           {blocking
             ? `Every user of ${company?.name} — Company Admin, Branch Admins, Production Staff, Delivery Staff and Website Manager — is signed out and can't sign in until you restore access.`

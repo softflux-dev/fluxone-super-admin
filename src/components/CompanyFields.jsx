@@ -49,8 +49,8 @@ function Section({ icon: Icon, title, children }) {
 function Mark({ on, children, className }) {
   if (!on) return <div className={className}>{children}</div>
   return (
-    <div className={`${className || ''} rounded-2xl bg-amber-50/80 p-3 ring-1 ring-amber-300/80`}>
-      <span className="mb-1.5 inline-block rounded-full bg-amber-200/70 px-2 py-0.5 text-[11px] font-bold tracking-wide text-amber-900 uppercase">Requested change</span>
+    <div className={`${className || ''} rounded-xl bg-muted p-3 ring-1 ring-zinc-300`}>
+      <span className="mb-1.5 inline-block rounded-full bg-foreground px-2 py-0.5 text-[11px] font-semibold tracking-wide text-white uppercase">Requested change</span>
       {children}
     </div>
   )
