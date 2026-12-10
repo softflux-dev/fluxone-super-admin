@@ -75,7 +75,7 @@ export default function Accounts() {
 
       <TableCard title="List of companies" description="Registered company accounts, their admins, currency and access status" busy={loading && !!data}>
         {error && (
-          <div role="alert" className="mx-4 mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-foreground bg-white p-3.5 text-[13px] font-medium sm:mx-5">
+          <div role="alert" className="mx-4 mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-plum bg-accent p-3.5 text-[13px] font-medium sm:mx-5">
             <TriangleAlert className="size-4 shrink-0" aria-hidden /><span className="flex-1">{error.message}</span>
             <Button variant="secondary" size="sm" onClick={reload}><RefreshCw className="size-3.5" aria-hidden />Retry</Button>
           </div>

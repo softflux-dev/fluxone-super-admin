@@ -50,7 +50,7 @@ function Mark({ on, children, className }) {
   if (!on) return <div className={className}>{children}</div>
   return (
     <div className={`${className || ''} rounded-xl bg-muted p-3 ring-1 ring-zinc-300`}>
-      <span className="mb-1.5 inline-block rounded-full bg-foreground px-2 py-0.5 text-[11px] font-semibold tracking-wide text-white uppercase">Requested change</span>
+      <span className="mb-1.5 inline-block rounded-full bg-plum px-2 py-0.5 text-[11px] font-semibold tracking-wide text-white uppercase">Requested change</span>
       {children}
     </div>
   )

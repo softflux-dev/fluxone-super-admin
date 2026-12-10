@@ -48,7 +48,7 @@ function ViewDialog({ req, onClose, onApprove, onReject }) {
                   <>
                     <span className="rounded-lg bg-muted px-2.5 py-1 break-all text-muted-foreground line-through">{f.from || '—'}</span>
                     <ArrowRight className="hidden size-4 shrink-0 text-muted-foreground sm:block" aria-hidden />
-                    <span className="rounded-lg border border-foreground px-2.5 py-1 font-semibold break-all">{f.to}</span>
+                    <span className="rounded-lg border border-primary/30 bg-accent text-accent-foreground px-2.5 py-1 font-semibold break-all">{f.to}</span>
                   </>
                 )}
               </div>

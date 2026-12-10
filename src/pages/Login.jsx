@@ -39,7 +39,7 @@ export default function Login() {
 
   return (
     <div className="grid min-h-dvh lg:grid-cols-[1.05fr_1fr]">
-      <aside className="relative hidden overflow-hidden bg-zinc-950 p-12 text-white lg:flex lg:flex-col lg:justify-between">
+      <aside className="relative hidden overflow-hidden bg-plum p-12 text-white lg:flex lg:flex-col lg:justify-between">
         <div aria-hidden className="pointer-events-none absolute -right-32 -bottom-40 size-[34rem] rounded-full bg-primary/30 blur-3xl" />
         <Logo light className="relative" />
         <div className="relative max-w-md">

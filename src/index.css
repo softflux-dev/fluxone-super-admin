@@ -22,7 +22,9 @@
   --color-card: #ffffff;
   --color-primary: #8e238f;
   --color-primary-foreground: #ffffff;
-  --color-deep: var(--color-zinc-950);
+  --color-plum: oklch(0.27 0.095 328);
+  --color-plum-hover: oklch(0.34 0.11 328);
+  --color-deep: var(--color-plum);
   --color-accent: oklch(0.962 0.018 328);
   --color-accent-foreground: oklch(0.3 0.12 328);
   --color-muted: var(--color-zinc-100);

@@ -8,7 +8,7 @@ const variants = {
   secondary: 'border-border bg-white text-foreground hover:bg-muted',
   soft: 'bg-muted text-foreground hover:bg-zinc-200',
   ghost: 'text-muted-foreground hover:bg-muted hover:text-foreground',
-  danger: 'bg-foreground text-white hover:bg-zinc-700',
+  danger: 'bg-plum text-white hover:bg-plum-hover',
   success: 'bg-primary text-white hover:bg-[#7a1f7b]',
 }
 const sizes = { sm: 'h-9 px-3 text-[13px] gap-1.5', md: 'h-11 px-4 text-sm gap-2', icon: 'size-10 justify-center' }

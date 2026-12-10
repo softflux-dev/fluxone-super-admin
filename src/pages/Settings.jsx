@@ -142,7 +142,7 @@ function SecurityTab() {
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState(false)
   const passed = RULES.filter(([, t]) => t(f.next)).length
-  const tone = 'bg-foreground' // one colour: the filled segments and the word below show the strength
+  const tone = 'bg-primary' // one colour: the filled segments and the word below show the strength
   const word = ['', 'Weak', 'Weak', 'Fair', 'Good', 'Strong'][passed]
   const set = (k) => (e) => { setF({ ...f, [k]: e.target.value }); setErrors({}) }
 
@@ -179,7 +179,7 @@ function SecurityTab() {
           <ul className="grid grid-cols-2 gap-x-3 gap-y-1.5">
             {RULES.map(([label, t]) => { const ok = t(f.next); return (
               <li key={label} className={cn('flex items-center gap-1.5 text-xs transition-colors duration-200', ok ? 'font-medium text-foreground' : 'text-muted-foreground')}>
-                <span className={cn('grid size-4 place-items-center rounded-full transition-colors duration-200', ok ? 'bg-foreground text-white' : 'bg-zinc-200')}>{ok && <Check className="size-3" aria-hidden />}</span>{label}
+                <span className={cn('grid size-4 place-items-center rounded-full transition-colors duration-200', ok ? 'bg-primary text-white' : 'bg-zinc-200')}>{ok && <Check className="size-3" aria-hidden />}</span>{label}
               </li>) })}
           </ul>
         </div>

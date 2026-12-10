@@ -4,11 +4,11 @@ import { Ban, Check, CheckCircle2, ChevronLeft, ChevronRight, CircleX, Clock, In
 import { cn, initials } from '@/lib/utils'
 import { useStore } from '@/store'
 
-// No status colours. Good states are outlined, stopped states are filled dark, waiting is soft grey.
+// Brand-only status: good = soft purple, stopped = filled deep plum, waiting = plain outline.
 // Each one also carries its own icon and word, so nothing depends on colour.
-const OUT = 'border-border bg-white text-foreground'
-const DARK = 'border-foreground bg-foreground text-white'
-const SOFT = 'border-transparent bg-muted text-foreground'
+const OUT = 'border-primary/25 bg-accent text-accent-foreground'
+const DARK = 'border-plum bg-plum text-white'
+const SOFT = 'border-border bg-white text-muted-foreground'
 const STATUS = {
   Active: { cls: OUT, icon: CheckCircle2 },
   Approved: { cls: OUT, icon: CheckCircle2 },
@@ -172,7 +172,7 @@ export function DateRange({ from, to, onChange }) {
 }
 
 const T_ICON = { success: Check, error: TriangleAlert, info: Info }
-const T_CLS = { success: 'bg-foreground', error: 'bg-foreground', info: 'bg-foreground' } // the icon, not the colour, tells them apart
+const T_CLS = { success: 'bg-plum', error: 'bg-plum', info: 'bg-plum' } // the icon, not the colour, tells them apart
 
 export function Toasts() {
   const { toasts, dismissToast } = useStore()

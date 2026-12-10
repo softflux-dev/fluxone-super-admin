@@ -11,7 +11,7 @@ import { CompanyFields, emptyForm, focusFirst, fromForm, validate } from '@/comp
 export function ErrorNote({ children }) {
   if (!children) return null
   return (
-    <p role="alert" className="flex items-start gap-3 rounded-xl border border-foreground bg-white p-3.5 text-[13px] font-medium text-foreground text-pretty">
+    <p role="alert" className="flex items-start gap-3 rounded-xl border border-plum bg-accent p-3.5 text-[13px] font-medium text-foreground text-pretty">
       <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />{children}
     </p>
   )
