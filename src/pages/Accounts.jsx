@@ -104,7 +104,7 @@ export default function Accounts() {
         <div className="relative hidden overflow-x-auto overscroll-x-contain md:block">
           <table className="w-full min-w-[640px] text-sm">
             <thead><tr>
-              <th className={th}>ID</th><th className={`${th} min-w-[11rem]`}>Company</th><th className={`${th} hidden min-w-[9rem] xl:table-cell`}>Location</th>
+              <th className={th}>Company ID</th><th className={`${th} min-w-[11rem]`}>Company</th><th className={`${th} hidden min-w-[9rem] xl:table-cell`}>Location</th>
               <th className={`${th} min-w-[13rem]`}>Company admin</th><th className={`${th} hidden lg:table-cell`}>Currency</th><th className={th}>Status</th><th className={stickyTh}>Actions</th>
             </tr></thead>
             {first ? <tbody><SkeletonRows rows={6} cols={6} /></tbody> : (
