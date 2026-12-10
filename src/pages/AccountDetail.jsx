@@ -172,6 +172,7 @@ export default function AccountDetail() {
             <section className="surface p-5 sm:p-6" aria-labelledby="ad-h">
               <div className="flex items-center gap-3"><Avatar name={a.name} src={a.image} size="sm" /><h2 id="ad-h" className="text-base font-semibold">Company admin</h2></div>
               <dl className="mt-2 divide-y divide-border/70">
+                <Info2 icon={UserRound} label="Admin ID"><span className="font-mono text-xs font-semibold tracking-wider">{a.ref || '—'}</span></Info2>
                 <Info2 icon={UserRound} label="Name">{a.name}</Info2>
                 <Info2 icon={Mail} label="Login email">{a.email}</Info2>
                 <Info2 icon={Phone} label="Phone">{fmtPhone(a.phone)}</Info2>

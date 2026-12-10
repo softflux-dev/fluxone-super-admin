@@ -94,6 +94,7 @@ export default function Accounts() {
                   </div>
                   <p className="mt-1.5 flex items-start gap-1 text-xs text-muted-foreground"><MapPin className="mt-0.5 size-3 shrink-0" aria-hidden />{where(c)}</p>
                   <p className="mt-1 truncate text-xs text-muted-foreground">{c.admin.name} · {c.admin.email}</p>
+                  {c.admin.ref && <p className="mt-0.5 font-mono text-[11px] font-semibold tracking-wider text-accent-foreground">{c.admin.ref}</p>}
                 </div>
               </div>
             </DataCard>
@@ -104,19 +105,19 @@ export default function Accounts() {
         <div className="relative hidden overflow-x-auto overscroll-x-contain md:block">
           <table className="w-full min-w-[640px] text-sm">
             <thead><tr>
-              <th className={th}>Company ID</th><th className={`${th} min-w-[11rem]`}>Company</th><th className={`${th} hidden min-w-[9rem] xl:table-cell`}>Location</th>
+              <th className={`${th} min-w-[11rem]`}>Company</th><th className={`${th} hidden min-w-[9rem] xl:table-cell`}>Location</th>
               <th className={`${th} min-w-[12rem]`}>Company admin</th><th className={`${th} hidden xl:table-cell`}>Currency</th><th className={th}>Status</th><th className={stickyTh}>Actions</th>
             </tr></thead>
             {first ? <tbody><SkeletonRows rows={6} cols={6} /></tbody> : (
               <motion.tbody key={path} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.18 }}>
                 {items.map((c) => (
                   <tr key={c.id} className="group border-t border-border/70 transition-colors duration-150 hover:bg-muted">
-                    <td className={`${td} whitespace-nowrap`}><span className="inline-block rounded-md bg-accent px-2 py-1 font-mono text-xs font-semibold tracking-wider text-accent-foreground select-all">{c.ref}</span></td>
                     <td className={td}>
                       <div className="flex items-center gap-2.5">
                         <Avatar name={c.name} size="sm" />
                         <div className="min-w-0">
                           <Link to={`/accounts/${c.id}`} className="block truncate text-sm font-semibold transition-colors hover:text-primary">{c.name}</Link>
+                          <span className="block font-mono text-[11px] font-semibold tracking-wider text-accent-foreground select-all">{c.ref}</span>
                           <span className="text-[11px] whitespace-nowrap text-muted-foreground">{c.industry} · Est. {fmtDate(c.createdAt)}</span>
                         </div>
                       </div>
@@ -124,6 +125,7 @@ export default function Accounts() {
                     <td className={`${td} hidden text-xs text-zinc-600 xl:table-cell`}><div className="flex items-start gap-1"><MapPin className="mt-0.5 size-3.5 shrink-0 text-zinc-400" aria-hidden /><span className="line-clamp-2">{where(c)}</span></div></td>
                     <td className={td}>
                       <p className="truncate text-xs font-semibold">{c.admin.name}</p>
+                      {c.admin.ref && <p className="font-mono text-[11px] font-semibold tracking-wider text-accent-foreground select-all">{c.admin.ref}</p>}
                       <p className="mt-0.5 flex items-center gap-1 truncate text-[11px] text-muted-foreground"><Mail className="size-3 shrink-0" aria-hidden /><span className="truncate" title={c.admin.email}>{c.admin.email}</span></p>
                       <p className="tnum flex items-center gap-1 text-[11px] whitespace-nowrap text-zinc-400"><Phone className="size-3 shrink-0" aria-hidden />{phone(c.admin.phone)}</p>
                       {!c.passwordSet && <span className="mt-1 inline-block rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-semibold">Awaiting password</span>}

@@ -82,7 +82,7 @@ export default function Dashboard() {
                 <tbody>
                   {recent.map((c) => (
                     <tr key={c.id} className="border-t border-border transition-colors duration-150 hover:bg-muted/60">
-                      <td className="px-5 py-3 sm:pl-6"><div className="flex items-center gap-3"><Avatar name={c.name} size="sm" /><span className="font-semibold">{c.name}</span></div></td>
+                      <td className="px-5 py-3 sm:pl-6"><div className="flex items-center gap-3"><Avatar name={c.name} size="sm" /><span><span className="block font-semibold">{c.name}</span><span className="block font-mono text-[11px] font-semibold tracking-wider text-accent-foreground">{c.ref}</span></span></div></td>
                       <td className="hidden max-w-[220px] truncate px-4 py-3 text-muted-foreground md:table-cell" title={c.admin.email}>{c.admin.email}</td>
                       <td className="tnum px-4 py-3 whitespace-nowrap text-muted-foreground">{fmtDate(c.createdAt)}</td>
                       <td className="px-4 py-3"><StatusBadge status={cap(c.status)} /></td>

@@ -45,7 +45,7 @@ check(Array.isArray(D.recent) && D.recent.length <= 6, 'Dashboard: recent compan
 const list = await call('GET', '/super-admin/companies?page=1&limit=50', { token })
 const items = list.d?.items || []
 check(list.s === 200 && Array.isArray(items), 'Company list loads')
-check(items.every((c) => /^[A-Z]{3}$/.test(c.ref)), 'Every company ID is a 3-letter code like ACM', items.find((c) => !/^[A-Z]{3}$/.test(c.ref))?.ref)
+check(items.every((c) => /^[A-Z]{3}-CMP-\d{5}$/.test(c.ref)), 'Every company ID looks like ACM-CMP-00001', items.find((c) => !/^[A-Z]{3}-CMP-\d{5}$/.test(c.ref))?.ref)
 check(new Set(items.map((c) => c.ref)).size === items.length, 'No two companies share an ID')
 check(list.d?.stats?.all === D.total, 'Company list count matches the dashboard', `${list.d?.stats?.all} vs ${D.total}`)
 if (items.length) {
