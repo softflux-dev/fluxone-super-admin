@@ -43,7 +43,7 @@ export function Dialog({ open, onClose, title, description, children, footer, si
       {open && (
         <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6">
           <motion.div
-            className="absolute inset-0 bg-slate-950/45 backdrop-blur-[3px]"
+            className="absolute inset-0 bg-zinc-950/40"
             initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: 0.25 } }} exit={{ opacity: 0, transition: { duration: 0.15 } }}
             onClick={busy ? undefined : onClose} aria-hidden
           />
@@ -53,7 +53,7 @@ export function Dialog({ open, onClose, title, description, children, footer, si
             initial={{ opacity: 0, scale: 0.98, y: 14 }}
             animate={{ opacity: 1, scale: 1, y: 0, transition: { duration: 0.3, ease: [0.2, 0, 0, 1] } }}
             exit={{ opacity: 0, scale: 0.99, y: 8, transition: { duration: 0.15, ease: 'easeOut' } }}
-            className={cn('relative flex max-h-[92dvh] w-full flex-col rounded-t-3xl bg-white shadow-pop outline-none sm:rounded-3xl', sizes[size])}
+            className={cn('relative flex max-h-[92dvh] w-full flex-col rounded-t-2xl bg-white shadow-pop outline-none sm:rounded-2xl', sizes[size])}
           >
             <header className="flex items-start gap-4 px-6 pt-6 pb-4">
               <div className="min-w-0 flex-1">
@@ -68,7 +68,7 @@ export function Dialog({ open, onClose, title, description, children, footer, si
               </button>
             </header>
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-6">{children}</div>
-            {footer && <footer className="flex flex-col-reverse gap-2 border-t border-border bg-muted/40 px-6 py-4 sm:flex-row sm:justify-end sm:rounded-b-3xl">{footer}</footer>}
+            {footer && <footer className="flex flex-col-reverse gap-2 border-t border-border bg-muted/40 px-6 py-4 sm:flex-row sm:justify-end sm:rounded-b-2xl">{footer}</footer>}
           </motion.div>
         </div>
       )}

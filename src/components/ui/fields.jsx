@@ -4,16 +4,17 @@ import { ChevronDown, Eye, EyeOff, CircleAlert } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 const control =
-  'w-full rounded-xl border border-transparent bg-white text-base sm:text-sm text-foreground shadow-input outline-none transition-[box-shadow,background-color] duration-150 placeholder:text-slate-400 ' +
-  'hover:shadow-[0_0_0_1px_hsl(214_20%_72%)] focus-visible:shadow-[0_0_0_2px_#8e238f,0_0_0_5px_#8e238f26] disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground read-only:bg-muted/60'
-const invalid = 'shadow-[0_0_0_1.5px_#dc2626] hover:shadow-[0_0_0_1.5px_#dc2626] focus-visible:shadow-[0_0_0_2px_#dc2626,0_0_0_5px_#dc262626]'
+  'w-full rounded-xl border border-transparent bg-white text-base sm:text-sm text-foreground shadow-input outline-none transition-[box-shadow,background-color] duration-150 placeholder:text-zinc-400 ' +
+  'hover:shadow-[0_0_0_1px_#a1a1aa] focus-visible:shadow-[0_0_0_2px_#8e238f,0_0_0_5px_#8e238f26] disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground read-only:bg-muted/60'
+// Invalid fields get a thick dark outline plus the alert icon and message below (no red).
+const invalid = 'shadow-[0_0_0_2px_#18181b] hover:shadow-[0_0_0_2px_#18181b] focus-visible:shadow-[0_0_0_2px_#18181b,0_0_0_5px_#18181b26]'
 
 export function FieldShell({ id, label, required, error, hint, children, className, labelExtra }) {
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
       {label && (
         <div className="flex items-center justify-between gap-2">
-          <label htmlFor={id} className="text-[13px] font-semibold text-slate-700">
+          <label htmlFor={id} className="text-[13px] font-semibold text-zinc-700">
             {label}{required && <span className="ml-0.5 text-primary" aria-hidden>*</span>}
           </label>
           {labelExtra}
@@ -25,7 +26,7 @@ export function FieldShell({ id, label, required, error, hint, children, classNa
           <motion.p
             key="e" id={`${id}-err`} role="alert"
             initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0, transition: { duration: 0.18, ease: 'easeOut' } }} exit={{ opacity: 0, transition: { duration: 0.1 } }}
-            className="flex items-start gap-1.5 text-xs font-medium text-red-600"
+            className="flex items-start gap-1.5 text-xs font-semibold text-foreground"
           >
             <CircleAlert className="mt-px size-3.5 shrink-0" aria-hidden />{error}
           </motion.p>
@@ -44,7 +45,7 @@ export function TextField({ label, error, hint, required, icon: Icon, className,
   return (
     <FieldShell {...{ id, label, required, error, hint, className, labelExtra }}>
       <div className="relative">
-        {Icon && <Icon className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-slate-400" aria-hidden />}
+        {Icon && <Icon className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-zinc-400" aria-hidden />}
         <input id={id} aria-invalid={!!error} aria-required={required || undefined} aria-describedby={describe(id, error, hint)}
           className={cn(control, 'h-11 px-3.5', Icon && 'pl-10', error && invalid)} {...props} />
       </div>
@@ -68,10 +69,10 @@ export function SelectField({ label, error, hint, required, className, children,
     <FieldShell {...{ id, label, required, error, hint, className }}>
       <div className="relative">
         <select id={id} aria-invalid={!!error} aria-required={required || undefined} aria-describedby={describe(id, error, hint)}
-          className={cn(control, 'h-11 cursor-pointer appearance-none pr-10 pl-3.5 invalid:text-slate-400', error && invalid)} {...props}>
+          className={cn(control, 'h-11 cursor-pointer appearance-none pr-10 pl-3.5 invalid:text-zinc-400', error && invalid)} {...props}>
           {children}
         </select>
-        <ChevronDown className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-slate-400" aria-hidden />
+        <ChevronDown className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-zinc-400" aria-hidden />
       </div>
     </FieldShell>
   )
@@ -86,7 +87,7 @@ export function PasswordField({ label, error, hint, required, className, id: idP
         <input id={id} type={show ? 'text' : 'password'} aria-invalid={!!error} aria-required={required || undefined} aria-describedby={describe(id, error, hint)}
           className={cn(control, 'h-11 pr-12 pl-3.5', error && invalid)} {...props} />
         <button type="button" onClick={() => setShow((s) => !s)} aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show}
-          className="absolute top-1/2 right-1.5 grid size-9 -translate-y-1/2 place-items-center rounded-lg text-slate-400 transition-colors hover:bg-muted hover:text-foreground">
+          className="absolute top-1/2 right-1.5 grid size-9 -translate-y-1/2 place-items-center rounded-lg text-zinc-400 transition-colors hover:bg-muted hover:text-foreground">
           {show ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
         </button>
       </div>
@@ -140,11 +141,11 @@ export function PhoneField({ label, error, hint, required, value = '', onChange,
 
   return (
     <FieldShell {...{ id, label, required, error, hint, className }}>
-      <div className={cn('flex h-11 overflow-hidden rounded-xl border border-transparent bg-white shadow-input transition-[box-shadow] duration-150 focus-within:shadow-[0_0_0_2px_#8e238f,0_0_0_5px_#8e238f26] hover:shadow-[0_0_0_1px_hsl(214_20%_72%)]', error && invalid, disabled && 'bg-muted opacity-60')}>
+      <div className={cn('flex h-11 overflow-hidden rounded-xl border border-transparent bg-white shadow-input transition-[box-shadow] duration-150 focus-within:shadow-[0_0_0_2px_#8e238f,0_0_0_5px_#8e238f26] hover:shadow-[0_0_0_1px_#a1a1aa]', error && invalid, disabled && 'bg-muted opacity-60')}>
         <div className="relative flex w-[92px] shrink-0 items-center gap-1.5 border-r border-border bg-muted/60 px-3 transition-colors hover:bg-accent/60">
           <span className="text-base leading-none" aria-hidden>{spec.flag}</span>
           <span className="tnum text-sm font-semibold">{spec.code}</span>
-          <ChevronDown className="ml-auto size-3.5 text-slate-400" aria-hidden />
+          <ChevronDown className="ml-auto size-3.5 text-zinc-400" aria-hidden />
           <select value={dial} disabled={disabled} aria-label="Country code" onChange={(e) => { setDial(e.target.value); emit(e.target.value, national.slice(0, DIAL_CODES.find((c) => c.code === e.target.value)?.len ?? 15)) }}
             className="absolute inset-0 size-full cursor-pointer opacity-0">
             {DIAL_CODES.map((c) => <option key={c.iso} value={c.code}>{c.flag} {c.name} ({c.code})</option>)}
@@ -153,7 +154,7 @@ export function PhoneField({ label, error, hint, required, value = '', onChange,
         <input id={id} type="tel" inputMode="numeric" autoComplete="tel-national" value={national} disabled={disabled} placeholder={spec.ph}
           aria-invalid={!!error} aria-required={required || undefined} aria-describedby={describe(id, error, hint)}
           onChange={(e) => { const raw = e.target.value; if (raw.startsWith('+') || raw.startsWith('00')) { const p = parsePhone(raw.replace(/^00/, '+')); setDial(p.dial); emit(p.dial, p.national); return } emit(dial, raw.replace(/\D/g, '').replace(/^0+/, '').slice(0, spec.len)) }}
-          className="tnum h-full min-w-0 flex-1 bg-transparent px-3 text-base outline-none placeholder:text-slate-400 sm:text-sm" {...props} />
+          className="tnum h-full min-w-0 flex-1 bg-transparent px-3 text-base outline-none placeholder:text-zinc-400 sm:text-sm" {...props} />
       </div>
     </FieldShell>
   )

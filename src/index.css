@@ -3,37 +3,48 @@
 @theme {
   --font-sans: "Segoe UI Variable Text", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
 
-  --color-background: #f7f8fc;
-  --color-foreground: hsl(222 47% 11%);
+  /* Neutral greys plus one brand accent. No status colours: state is shown with icon, text and weight. */
+  /* Neutral ramp tinted a touch toward the brand hue (328) so greys, borders and surfaces sit in the same palette as the accent. */
+  --color-zinc-50: oklch(0.985 0.004 328);
+  --color-zinc-100: oklch(0.967 0.008 328);
+  --color-zinc-200: oklch(0.925 0.01 328);
+  --color-zinc-300: oklch(0.872 0.012 328);
+  --color-zinc-400: oklch(0.6 0.016 328);
+  --color-zinc-500: oklch(0.52 0.018 328);
+  --color-zinc-600: oklch(0.44 0.02 328);
+  --color-zinc-700: oklch(0.37 0.02 328);
+  --color-zinc-800: oklch(0.27 0.022 328);
+  --color-zinc-900: oklch(0.21 0.024 328);
+  --color-zinc-950: oklch(0.17 0.04 328);
+
+  --color-background: var(--color-zinc-50);
+  --color-foreground: oklch(0.2 0.025 328);
   --color-card: #ffffff;
   --color-primary: #8e238f;
   --color-primary-foreground: #ffffff;
-  --color-deep: #412283;
-  --color-accent: #f3e8f5;
-  --color-accent-foreground: #412283;
-  --color-muted: hsl(220 30% 96%);
-  --color-muted-foreground: hsl(215 16% 40%);
-  --color-border: hsl(214 32% 91%);
+  --color-plum: oklch(0.27 0.095 328);
+  --color-plum-hover: oklch(0.34 0.11 328);
+  --color-deep: var(--color-plum);
+  --color-accent: oklch(0.962 0.018 328);
+  --color-accent-foreground: oklch(0.3 0.12 328);
+  --color-muted: var(--color-zinc-100);
+  --color-muted-foreground: var(--color-zinc-600);
+  --color-border: var(--color-zinc-200);
   --color-ring: #8e238f;
 
-  --radius-xl: 1rem;
-  --radius-2xl: 1.25rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1rem;
 
-  --shadow-card: 0 0 0 1px rgb(15 23 42 / 0.04), 0 1px 2px rgb(15 23 42 / 0.04), 0 8px 24px -8px rgb(15 23 42 / 0.08);
-  --shadow-lift: 0 0 0 1px rgb(142 35 143 / 0.12), 0 2px 4px rgb(15 23 42 / 0.04), 0 16px 32px -12px rgb(65 34 131 / 0.22);
-  --shadow-pop: 0 0 0 1px rgb(15 23 42 / 0.06), 0 4px 8px rgb(15 23 42 / 0.06), 0 24px 48px -12px rgb(15 23 42 / 0.25);
-  --shadow-input: 0 0 0 1px hsl(214 20% 84%), 0 1px 1px rgb(15 23 42 / 0.03);
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.04);
+  --shadow-pop: 0 0 0 1px rgb(0 0 0 / 0.06), 0 8px 24px -4px rgb(0 0 0 / 0.14);
+  --shadow-input: 0 0 0 1px var(--color-zinc-300);
 }
 
 @utility surface {
   background-color: var(--color-card);
   border-radius: var(--radius-2xl);
-  border: 1px solid transparent;
+  border: 1px solid var(--color-border);
   box-shadow: var(--shadow-card);
-}
-
-@utility brand-gradient {
-  background-image: linear-gradient(135deg, #8e238f 0%, #412283 100%);
 }
 
 html {
@@ -59,12 +70,6 @@ body {
 
 .tnum {
   font-variant-numeric: tabular-nums;
-}
-
-/* Slow, soft drift for the login backdrop only (decorative) */
-@keyframes drift {
-  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(24px, -18px, 0) scale(1.06); }
 }
 
 @keyframes shimmer {

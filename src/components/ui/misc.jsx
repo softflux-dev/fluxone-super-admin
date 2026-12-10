@@ -4,13 +4,18 @@ import { Ban, Check, CheckCircle2, ChevronLeft, ChevronRight, CircleX, Clock, In
 import { cn, initials } from '@/lib/utils'
 import { useStore } from '@/store'
 
+// Brand-only status: good = soft purple, stopped = filled deep plum, waiting = plain outline.
+// Each one also carries its own icon and word, so nothing depends on colour.
+const OUT = 'border-primary/25 bg-accent text-accent-foreground'
+const DARK = 'border-plum bg-plum text-white'
+const SOFT = 'border-border bg-white text-muted-foreground'
 const STATUS = {
-  Active: { cls: 'border-emerald-200 bg-emerald-50 text-emerald-700', icon: CheckCircle2 },
-  Approved: { cls: 'border-emerald-200 bg-emerald-50 text-emerald-700', icon: CheckCircle2 },
-  Blocked: { cls: 'border-rose-200 bg-rose-50 text-rose-700', icon: Ban },
-  Rejected: { cls: 'border-rose-200 bg-rose-50 text-rose-700', icon: CircleX },
-  Pending: { cls: 'border-amber-200 bg-amber-50 text-amber-800', icon: Clock },
-  Cancelled: { cls: 'border-slate-200 bg-slate-100 text-slate-600', icon: Minus },
+  Active: { cls: OUT, icon: CheckCircle2 },
+  Approved: { cls: OUT, icon: CheckCircle2 },
+  Blocked: { cls: DARK, icon: Ban },
+  Rejected: { cls: DARK, icon: CircleX },
+  Pending: { cls: SOFT, icon: Clock },
+  Cancelled: { cls: SOFT + ' text-muted-foreground', icon: Minus },
 }
 
 export function StatusBadge({ status, className }) {
@@ -27,7 +32,7 @@ export function Avatar({ name, src, size = 'md', className }) {
   return src ? (
     <img src={src} alt="" className={cn(sz, 'object-cover outline -outline-offset-1 outline-black/10', className)} />
   ) : (
-    <span aria-hidden className={cn('grid shrink-0 place-items-center bg-gradient-to-br from-primary to-[#5b1a8c] font-semibold text-white', sz, className)}>{initials(name)}</span>
+    <span aria-hidden className={cn('grid shrink-0 place-items-center bg-muted font-semibold text-foreground ring-1 ring-border ring-inset', sz, className)}>{initials(name)}</span>
   )
 }
 
@@ -115,7 +120,7 @@ export function Pagination({ page, perPage, total, onPage, onPerPage, sizes = [8
 export function EmptyState({ icon: Icon, title, body, action }) {
   return (
     <div className="flex flex-col items-center px-6 py-16 text-center">
-      <div className="mb-4 grid size-14 place-items-center rounded-2xl bg-accent text-primary"><Icon className="size-7" aria-hidden /></div>
+      <div className="mb-4 grid size-14 place-items-center rounded-2xl bg-muted text-muted-foreground"><Icon className="size-7" aria-hidden /></div>
       <p className="text-base font-semibold">{title}</p>
       <p className="mt-1 max-w-sm text-sm text-muted-foreground text-pretty">{body}</p>
       {action && <div className="mt-5">{action}</div>}
@@ -128,7 +133,7 @@ export function SkeletonRows({ rows = 6, cols = 5 }) {
     <tr key={r} aria-hidden>
       {Array.from({ length: cols }, (_, c) => (
         <td key={c} className="px-4 py-4 first:pl-6 last:pr-6">
-          <div className="h-4 rounded-md bg-[linear-gradient(90deg,hsl(220_30%_95%)_30%,hsl(220_30%_98%)_50%,hsl(220_30%_95%)_70%)] bg-[length:200%_100%] motion-safe:animate-[shimmer_1.4s_linear_infinite]" style={{ width: `${55 + ((r * 7 + c * 13) % 40)}%` }} />
+          <div className="h-4 rounded-md bg-[linear-gradient(90deg,#f4f4f5_30%,#fafafa_50%,#f4f4f5_70%)] bg-[length:200%_100%] motion-safe:animate-[shimmer_1.4s_linear_infinite]" style={{ width: `${55 + ((r * 7 + c * 13) % 40)}%` }} />
         </td>
       ))}
     </tr>
@@ -154,7 +159,7 @@ export function CountUp({ value, className }) {
 }
 
 export function DateRange({ from, to, onChange }) {
-  const cls = 'h-11 rounded-xl border border-transparent bg-white px-3 text-base sm:text-sm shadow-input outline-none transition-[box-shadow] duration-150 hover:shadow-[0_0_0_1px_hsl(214_20%_72%)] focus-visible:shadow-[0_0_0_2px_#8e238f,0_0_0_5px_#8e238f26]'
+  const cls = 'h-11 rounded-xl border border-transparent bg-white px-3 text-base sm:text-sm shadow-input outline-none transition-[box-shadow] duration-150 hover:shadow-[0_0_0_1px_#a1a1aa] focus-visible:shadow-[0_0_0_2px_#8e238f,0_0_0_5px_#8e238f26]'
   return (
     <div className="flex w-full items-center gap-2 lg:w-auto">
       <label className="sr-only" htmlFor="dr-from">Created from</label>
@@ -167,7 +172,7 @@ export function DateRange({ from, to, onChange }) {
 }
 
 const T_ICON = { success: Check, error: TriangleAlert, info: Info }
-const T_CLS = { success: 'bg-emerald-600', error: 'bg-red-600', info: 'bg-deep' }
+const T_CLS = { success: 'bg-plum', error: 'bg-plum', info: 'bg-plum' } // the icon, not the colour, tells them apart
 
 export function Toasts() {
   const { toasts, dismissToast } = useStore()

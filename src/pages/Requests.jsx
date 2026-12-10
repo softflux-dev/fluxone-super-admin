@@ -28,41 +28,41 @@ function ViewDialog({ req, onClose, onApprove, onReject }) {
         <Button variant="success" onClick={onApprove}><Check className="size-4" aria-hidden />Approve</Button>
       </> : <Button variant="secondary" onClick={onClose}>Close</Button>}>
       <div className="space-y-5">
-        <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-muted/70 p-3.5">
+        <div className="flex flex-wrap items-center gap-3 rounded-xl bg-muted p-3.5">
           <Avatar name={req.companyName} size="sm" />
           <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{req.companyName}</p><p className="truncate text-xs text-muted-foreground">{req.adminName} · {req.adminEmail}</p></div>
           <StatusBadge status={cap(req.status)} />
         </div>
         <ul className="space-y-3">
           {Object.entries(req.fields).map(([k, f]) => (
-            <li key={k} className="rounded-2xl p-4 shadow-[0_0_0_1px_hsl(214_32%_91%)]">
-              <p className="text-xs font-bold tracking-wide text-deep uppercase">{fieldLabel(k)}</p>
+            <li key={k} className="rounded-xl border border-border p-4">
+              <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{fieldLabel(k)}</p>
               <div className="mt-2 flex flex-col gap-1.5 text-sm sm:flex-row sm:items-center sm:gap-3">
                 {k === 'image' ? (
                   <>
-                    {f.from ? <img src={f.from} alt="Current photo" className="size-16 rounded-full object-cover outline -outline-offset-1 outline-black/10" /> : <span className="rounded-lg bg-red-50/70 px-2.5 py-1 text-slate-600">No photo</span>}
+                    {f.from ? <img src={f.from} alt="Current photo" className="size-16 rounded-full object-cover outline -outline-offset-1 outline-black/10" /> : <span className="rounded-lg bg-muted px-2.5 py-1 text-muted-foreground">No photo</span>}
                     <ArrowRight className="hidden size-4 shrink-0 text-muted-foreground sm:block" aria-hidden />
                     <img src={f.to} alt="Requested photo" className="size-16 rounded-full object-cover outline -outline-offset-1 outline-black/10" />
                   </>
                 ) : (
                   <>
-                    <span className="rounded-lg bg-red-50/70 px-2.5 py-1 break-all text-slate-600 line-through decoration-red-300">{f.from || '—'}</span>
+                    <span className="rounded-lg bg-muted px-2.5 py-1 break-all text-muted-foreground line-through">{f.from || '—'}</span>
                     <ArrowRight className="hidden size-4 shrink-0 text-muted-foreground sm:block" aria-hidden />
-                    <span className="rounded-lg bg-emerald-50 px-2.5 py-1 font-semibold break-all text-emerald-900">{f.to}</span>
+                    <span className="rounded-lg border border-primary/30 bg-accent text-accent-foreground px-2.5 py-1 font-semibold break-all">{f.to}</span>
                   </>
                 )}
               </div>
               {f.reason && <p className="mt-2.5 text-[13px] text-muted-foreground"><b className="font-semibold text-foreground">Reason:</b> {f.reason}</p>}
               {k === 'email' && (
-                <p className={`mt-2.5 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${req.emailVerified ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'}`}>
+                <p className={`mt-2.5 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${req.emailVerified ? 'border border-border bg-white' : 'bg-muted'}`}>
                   <ShieldCheck className="size-3.5" aria-hidden />{req.emailVerified ? 'New email OTP verified' : 'New email not verified'}
                 </p>
               )}
             </li>
           ))}
         </ul>
-        {pending && req.fields.email && <p className="rounded-2xl bg-amber-50 p-3.5 text-sm text-amber-950">Approving an email change signs the Company Admin out of every device and emails the old and new address.</p>}
-        {req.rejectReason && <p className="rounded-2xl bg-red-50 p-3.5 text-sm text-red-900"><b>Rejection reason:</b> {req.rejectReason}</p>}
+        {pending && req.fields.email && <p className="rounded-xl bg-muted p-3.5 text-sm">Approving an email change signs the Company Admin out of every device and emails the old and new address.</p>}
+        {req.rejectReason && <p className="rounded-xl bg-muted p-3.5 text-sm"><b>Rejection reason:</b> {req.rejectReason}</p>}
       </div>
     </Dialog>
   )
@@ -149,7 +149,7 @@ export default function Requests() {
     <>
       <PageHeader title="Change Requests" description="Review profile update requests submitted by Company Admins. New requests appear here live." />
       <FilterBar>
-        <SearchInput label="Search requests" value={q} onChange={onFilter(setQ)} placeholder="Search request ID, company or admin" />
+        <SearchInput label="Search requests" value={q} onChange={onFilter(setQ)} placeholder="Search requests" />
         <div className="max-w-full overflow-x-auto overscroll-x-contain">
           <Segmented id="req-status" label="Filter by status" value={status} onChange={onFilter(setStatus)} options={STATUSES.map((s) => ({ value: s, label: `${cap(s)} · ${countOf(s)}` }))} />
         </div>
@@ -173,7 +173,7 @@ export default function Requests() {
                     const pending = r.status === 'pending'
                     return (
                       <tr key={r.id} className="group border-t border-border/70 transition-colors duration-150 hover:bg-muted">
-                        <td className={td}><button type="button" onClick={() => setViewing(r)} className="tnum rounded-md font-mono text-[13px] font-semibold text-deep transition-colors hover:text-primary hover:underline">{refOf(r.id)}</button></td>
+                        <td className={td}><button type="button" onClick={() => setViewing(r)} className="tnum rounded-md font-mono text-[13px] font-semibold whitespace-nowrap transition-colors hover:text-primary hover:underline">{refOf(r.id)}</button></td>
                         <td className={td}><Link to={`/accounts/${r.companyId}`} className="flex items-center gap-3 rounded-lg hover:text-primary"><Avatar name={r.companyName} size="sm" /><span className="font-semibold">{r.companyName}</span></Link></td>
                         <td className={`${td} hidden max-w-[220px] truncate text-muted-foreground xl:table-cell`} title={r.adminEmail}>{r.adminEmail}</td>
                         <td className={`${td} tnum hidden whitespace-nowrap text-muted-foreground md:table-cell`}>{fmtDateTime(r.submittedAt)}</td>

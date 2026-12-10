@@ -41,14 +41,14 @@ function SidebarBody({ onNavigate }) {
           </NavLink>
         ))}
       </nav>
-      <div className="m-3 flex items-center gap-3 rounded-2xl bg-muted/70 p-2.5">
+      <div className="m-3 flex items-center gap-3 rounded-xl border border-border p-2.5">
         <Avatar name={profile.name} src={profile.image} size="sm" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-[13px] font-semibold">{profile.name}</p>
           <p className="truncate text-xs text-muted-foreground">{profile.email}</p>
         </div>
         <button type="button" aria-label="Log out" onClick={() => { logout(); navigate('/login') }}
-          className="grid size-10 place-items-center rounded-xl text-muted-foreground transition-[background-color,color,scale] duration-150 hover:bg-white hover:text-red-600 active:scale-[0.96]"><LogOut className="size-[18px]" aria-hidden /></button>
+          className="grid size-10 place-items-center rounded-xl text-muted-foreground transition-[background-color,color,scale] duration-150 hover:bg-white hover:text-foreground active:scale-[0.96]"><LogOut className="size-[18px]" aria-hidden /></button>
       </div>
     </div>
   )
@@ -81,8 +81,8 @@ export function Shell() {
     <>
       <a href="#main" className="sr-only z-[80] rounded-xl bg-white px-4 py-2 text-sm font-semibold shadow-pop focus:not-sr-only focus:fixed focus:top-3 focus:left-3">Skip to content</a>
       <div id="app-wrap">
-        <aside className="fixed inset-y-0 left-0 z-30 hidden w-[264px] bg-white shadow-[1px_0_0_hsl(214_32%_91%)] lg:block"><SidebarBody /></aside>
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between bg-white/85 px-4 shadow-[0_1px_0_hsl(214_32%_91%)] backdrop-blur-md lg:hidden">
+        <aside className="fixed inset-y-0 left-0 z-30 hidden w-[264px] border-r border-border bg-white lg:block"><SidebarBody /></aside>
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-border bg-white px-4 lg:hidden">
           <Logo />
           <button type="button" onClick={() => setDrawer(true)} aria-label="Open navigation" aria-expanded={drawer}
             className="grid size-11 place-items-center rounded-xl transition-[background-color,scale] duration-150 hover:bg-muted active:scale-[0.96]"><MenuIcon className="size-5" aria-hidden /></button>
@@ -97,7 +97,7 @@ export function Shell() {
       <AnimatePresence>
         {drawer && (
           <div className="fixed inset-0 z-40 lg:hidden">
-            <motion.div className="absolute inset-0 bg-slate-950/45 backdrop-blur-[2px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.15 } }} onClick={() => setDrawer(false)} aria-hidden />
+            <motion.div className="absolute inset-0 bg-zinc-950/40" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.15 } }} onClick={() => setDrawer(false)} aria-hidden />
             <motion.aside role="dialog" aria-modal="true" aria-label="Navigation" initial={{ x: '-100%' }} animate={{ x: 0 }} exit={{ x: '-100%', transition: { duration: 0.2, ease: 'easeOut' } }}
               transition={{ type: 'spring', duration: 0.45, bounce: 0 }} className="absolute inset-y-0 left-0 w-[286px] max-w-[85vw] bg-white shadow-pop">
               <button type="button" aria-label="Close navigation" onClick={() => setDrawer(false)} className="absolute top-4 right-3 grid size-10 place-items-center rounded-xl hover:bg-muted"><X className="size-5" aria-hidden /></button>
