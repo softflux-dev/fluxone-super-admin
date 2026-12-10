@@ -39,20 +39,21 @@ export default function Login() {
 
   return (
     <div className="grid min-h-dvh lg:grid-cols-[1.05fr_1fr]">
-      <aside className="relative hidden bg-zinc-950 p-12 text-white lg:flex lg:flex-col lg:justify-between">
+      <aside className="relative hidden overflow-hidden bg-zinc-950 p-12 text-white lg:flex lg:flex-col lg:justify-between">
+        <div aria-hidden className="pointer-events-none absolute -right-32 -bottom-40 size-[34rem] rounded-full bg-primary/30 blur-3xl" />
         <Logo light className="relative" />
         <div className="relative max-w-md">
           <Reveal><h1 className="text-4xl leading-[1.1] font-semibold tracking-tight text-balance">One console for every company on Flux One.</h1></Reveal>
           <ul className="mt-10 space-y-5">
             {POINTS.map(([Icon, t, d], i) => (
               <Reveal as="li" key={t} delay={0.15 + i * 0.1} className="flex gap-4">
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-white/15 text-white"><Icon className="size-5" aria-hidden /></span>
-                <span><span className="block font-semibold">{t}</span><span className="text-sm text-white/70">{d}</span></span>
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-white/10 bg-white/[0.07] text-white"><Icon className="size-5" aria-hidden /></span>
+                <span><span className="block font-semibold">{t}</span><span className="text-sm text-white/75">{d}</span></span>
               </Reveal>
             ))}
           </ul>
         </div>
-        <p className="relative text-xs text-white/60">© 2026 Software Flux Solution</p>
+        <p className="relative text-xs text-white/65">© 2026 Software Flux Solution</p>
       </aside>
 
       <main className="flex items-center justify-center px-5 py-10">

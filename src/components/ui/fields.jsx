@@ -45,7 +45,7 @@ export function TextField({ label, error, hint, required, icon: Icon, className,
   return (
     <FieldShell {...{ id, label, required, error, hint, className, labelExtra }}>
       <div className="relative">
-        {Icon && <Icon className="pointer-events-none absolute top-1/2 left-3.5 size-4 -tranzinc-y-1/2 text-zinc-400" aria-hidden />}
+        {Icon && <Icon className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-zinc-400" aria-hidden />}
         <input id={id} aria-invalid={!!error} aria-required={required || undefined} aria-describedby={describe(id, error, hint)}
           className={cn(control, 'h-11 px-3.5', Icon && 'pl-10', error && invalid)} {...props} />
       </div>
@@ -72,7 +72,7 @@ export function SelectField({ label, error, hint, required, className, children,
           className={cn(control, 'h-11 cursor-pointer appearance-none pr-10 pl-3.5 invalid:text-zinc-400', error && invalid)} {...props}>
           {children}
         </select>
-        <ChevronDown className="pointer-events-none absolute top-1/2 right-3.5 size-4 -tranzinc-y-1/2 text-zinc-400" aria-hidden />
+        <ChevronDown className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-zinc-400" aria-hidden />
       </div>
     </FieldShell>
   )
@@ -87,7 +87,7 @@ export function PasswordField({ label, error, hint, required, className, id: idP
         <input id={id} type={show ? 'text' : 'password'} aria-invalid={!!error} aria-required={required || undefined} aria-describedby={describe(id, error, hint)}
           className={cn(control, 'h-11 pr-12 pl-3.5', error && invalid)} {...props} />
         <button type="button" onClick={() => setShow((s) => !s)} aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show}
-          className="absolute top-1/2 right-1.5 grid size-9 -tranzinc-y-1/2 place-items-center rounded-lg text-zinc-400 transition-colors hover:bg-muted hover:text-foreground">
+          className="absolute top-1/2 right-1.5 grid size-9 -translate-y-1/2 place-items-center rounded-lg text-zinc-400 transition-colors hover:bg-muted hover:text-foreground">
           {show ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
         </button>
       </div>

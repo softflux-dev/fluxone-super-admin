@@ -4,17 +4,30 @@
   --font-sans: "Segoe UI Variable Text", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
 
   /* Neutral greys plus one brand accent. No status colours: state is shown with icon, text and weight. */
-  --color-background: #fafafa;
-  --color-foreground: #18181b;
+  /* Neutral ramp tinted a touch toward the brand hue (328) so greys, borders and surfaces sit in the same palette as the accent. */
+  --color-zinc-50: oklch(0.985 0.004 328);
+  --color-zinc-100: oklch(0.967 0.008 328);
+  --color-zinc-200: oklch(0.925 0.01 328);
+  --color-zinc-300: oklch(0.872 0.012 328);
+  --color-zinc-400: oklch(0.6 0.016 328);
+  --color-zinc-500: oklch(0.52 0.018 328);
+  --color-zinc-600: oklch(0.44 0.02 328);
+  --color-zinc-700: oklch(0.37 0.02 328);
+  --color-zinc-800: oklch(0.27 0.022 328);
+  --color-zinc-900: oklch(0.21 0.024 328);
+  --color-zinc-950: oklch(0.17 0.04 328);
+
+  --color-background: var(--color-zinc-50);
+  --color-foreground: oklch(0.2 0.025 328);
   --color-card: #ffffff;
   --color-primary: #8e238f;
   --color-primary-foreground: #ffffff;
-  --color-deep: #18181b;
-  --color-accent: #f4f4f5;
-  --color-accent-foreground: #18181b;
-  --color-muted: #f4f4f5;
-  --color-muted-foreground: #52525b;
-  --color-border: #e4e4e7;
+  --color-deep: var(--color-zinc-950);
+  --color-accent: oklch(0.962 0.018 328);
+  --color-accent-foreground: oklch(0.3 0.12 328);
+  --color-muted: var(--color-zinc-100);
+  --color-muted-foreground: var(--color-zinc-600);
+  --color-border: var(--color-zinc-200);
   --color-ring: #8e238f;
 
   --radius-xl: 0.75rem;
@@ -22,7 +35,7 @@
 
   --shadow-card: 0 1px 2px rgb(0 0 0 / 0.04);
   --shadow-pop: 0 0 0 1px rgb(0 0 0 / 0.06), 0 8px 24px -4px rgb(0 0 0 / 0.14);
-  --shadow-input: 0 0 0 1px #d4d4d8;
+  --shadow-input: 0 0 0 1px var(--color-zinc-300);
 }
 
 @utility surface {

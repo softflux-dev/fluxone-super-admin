@@ -64,7 +64,7 @@ export default function Accounts() {
         actions={<Button onClick={() => setAdding(true)}><Plus className="size-4" aria-hidden />Add company</Button>} />
 
       <FilterBar>
-        <SearchInput label="Search companies" value={q} onChange={onFilter(setQ)} placeholder="Search by company, ID, city, admin name or email" />
+        <SearchInput label="Search companies" value={q} onChange={onFilter(setQ)} placeholder="Search companies" />
         <div className="max-w-full overflow-x-auto overscroll-x-contain">
           <Segmented id="acc-status" label="Filter by status" value={status} onChange={onFilter(setStatus)}
             options={[['all', 'All'], ['active', 'Active'], ['blocked', 'Blocked']].map(([value, label]) => ({ value, label: `${label} (${stats[value]})` }))} />
@@ -89,7 +89,7 @@ export default function Accounts() {
                 <Avatar name={c.name} size="sm" />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0"><Link to={`/accounts/${c.id}`} className="block truncate text-sm font-semibold">{c.name}</Link><p className="mt-0.5 font-mono text-[11px] font-semibold text-muted-foreground">{c.ref}</p></div>
+                    <div className="min-w-0"><Link to={`/accounts/${c.id}`} className="block text-sm font-semibold break-words">{c.name}</Link><p className="mt-0.5 font-mono text-[11px] font-semibold tracking-wider text-accent-foreground">{c.ref}</p></div>
                     <div className="-mt-1 -mr-2 flex shrink-0 items-center gap-1"><StatusBadge status={cap(c.status)} /><RowActions {...actions(c)} /></div>
                   </div>
                   <p className="mt-1.5 flex items-start gap-1 text-xs text-muted-foreground"><MapPin className="mt-0.5 size-3 shrink-0" aria-hidden />{where(c)}</p>
@@ -105,13 +105,13 @@ export default function Accounts() {
           <table className="w-full min-w-[640px] text-sm">
             <thead><tr>
               <th className={th}>Company ID</th><th className={`${th} min-w-[11rem]`}>Company</th><th className={`${th} hidden min-w-[9rem] xl:table-cell`}>Location</th>
-              <th className={`${th} min-w-[13rem]`}>Company admin</th><th className={`${th} hidden lg:table-cell`}>Currency</th><th className={th}>Status</th><th className={stickyTh}>Actions</th>
+              <th className={`${th} min-w-[12rem]`}>Company admin</th><th className={`${th} hidden xl:table-cell`}>Currency</th><th className={th}>Status</th><th className={stickyTh}>Actions</th>
             </tr></thead>
             {first ? <tbody><SkeletonRows rows={6} cols={6} /></tbody> : (
               <motion.tbody key={path} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.18 }}>
                 {items.map((c) => (
                   <tr key={c.id} className="group border-t border-border/70 transition-colors duration-150 hover:bg-muted">
-                    <td className={`${td} whitespace-nowrap`}><span className="font-mono text-xs font-semibold select-all">{c.ref}</span></td>
+                    <td className={`${td} whitespace-nowrap`}><span className="inline-block rounded-md bg-accent px-2 py-1 font-mono text-xs font-semibold tracking-wider text-accent-foreground select-all">{c.ref}</span></td>
                     <td className={td}>
                       <div className="flex items-center gap-2.5">
                         <Avatar name={c.name} size="sm" />
@@ -128,7 +128,7 @@ export default function Accounts() {
                       <p className="tnum flex items-center gap-1 text-[11px] whitespace-nowrap text-zinc-400"><Phone className="size-3 shrink-0" aria-hidden />{phone(c.admin.phone)}</p>
                       {!c.passwordSet && <span className="mt-1 inline-block rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-semibold">Awaiting password</span>}
                     </td>
-                    <td className={`${td} hidden lg:table-cell`}><span className="inline-flex rounded-lg bg-muted px-2 py-1 text-xs font-semibold">{c.currency}</span></td>
+                    <td className={`${td} hidden xl:table-cell`}><span className="inline-flex rounded-lg bg-muted px-2 py-1 text-xs font-semibold">{c.currency}</span></td>
                     <td className={td}><StatusBadge status={cap(c.status)} /></td>
                     <td className={stickyTd}><RowActions {...actions(c)} /></td>
                   </tr>

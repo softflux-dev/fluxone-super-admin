@@ -123,7 +123,7 @@ export default function AccountDetail() {
         <Avatar name={company.name} size="lg" />
         <div className="min-w-0 flex-1 basis-60">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5"><h1 className="text-2xl font-semibold tracking-tight text-balance">{company.name}</h1><StatusBadge status={blocked ? 'Blocked' : 'Active'} /></div>
-          <p className="mt-1.5 text-sm text-muted-foreground"><span className="font-mono text-xs font-semibold text-foreground">{company.ref}</span> · {company.industry} · {[company.city, company.country].filter(Boolean).join(', ')} · Created {fmtDate(company.createdAt)}</p>
+          <p className="mt-1.5 text-sm text-muted-foreground"><span className="rounded-md bg-accent px-2 py-0.5 font-mono text-xs font-semibold tracking-wider text-accent-foreground">{company.ref}</span> · {company.industry} · {[company.city, company.country].filter(Boolean).join(', ')} · Created {fmtDate(company.createdAt)}</p>
         </div>
         <div className="flex w-full flex-wrap gap-2 xl:w-auto">
           {!editing && tab === 'overview' && <Button variant="secondary" onClick={startEdit}><Pencil className="size-4" aria-hidden />Edit</Button>}

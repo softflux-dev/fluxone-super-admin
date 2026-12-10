@@ -149,7 +149,7 @@ export default function Requests() {
     <>
       <PageHeader title="Change Requests" description="Review profile update requests submitted by Company Admins. New requests appear here live." />
       <FilterBar>
-        <SearchInput label="Search requests" value={q} onChange={onFilter(setQ)} placeholder="Search request ID, company or admin" />
+        <SearchInput label="Search requests" value={q} onChange={onFilter(setQ)} placeholder="Search requests" />
         <div className="max-w-full overflow-x-auto overscroll-x-contain">
           <Segmented id="req-status" label="Filter by status" value={status} onChange={onFilter(setStatus)} options={STATUSES.map((s) => ({ value: s, label: `${cap(s)} · ${countOf(s)}` }))} />
         </div>
