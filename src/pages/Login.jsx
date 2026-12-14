@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { ArrowRight, Building2, ClipboardCheck, Mail, ShieldCheck } from 'lucide-react'
 import { useStore } from '@/store'
 import { Logo } from '@/components/Logo'
@@ -67,6 +67,9 @@ export default function Login() {
               onChange={(e) => { setF({ ...f, email: e.target.value }); setErrors({ ...errors, email: '' }); setServerError('') }} />
             <PasswordField id="login-password" label="Password" autoComplete="current-password" placeholder="Enter your password" value={f.password} error={errors.password}
               onChange={(e) => { setF({ ...f, password: e.target.value }); setErrors({ ...errors, password: '' }); setServerError('') }} />
+            <div className="text-right text-sm">
+              <Link to="/forgot-password" className="font-semibold text-primary hover:underline">Forgot Password?</Link>
+            </div>
             <Button type="submit" loading={busy} className="group w-full">
               {busy ? 'Signing in…' : <>Sign in <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden /></>}
             </Button>

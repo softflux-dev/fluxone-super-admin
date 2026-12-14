@@ -3,6 +3,7 @@ import { MotionConfig } from 'motion/react'
 import { StoreProvider, useStore } from '@/store'
 import { Shell } from '@/components/Shell'
 import Login from '@/pages/Login'
+import ForgotPassword from '@/pages/ForgotPassword'
 import Dashboard from '@/pages/Dashboard'
 import Accounts from '@/pages/Accounts'
 import AccountDetail from '@/pages/AccountDetail'
@@ -22,6 +23,7 @@ export default function App() {
         <BrowserRouter>
           <Routes>
             <Route path="/login" element={<Login />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route element={<Guard><Shell /></Guard>}>
               <Route index element={<Dashboard />} />
               <Route path="accounts" element={<Accounts />} />
