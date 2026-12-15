@@ -1,11 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
+import { zodResolver } from '@hookform/resolvers/zod'
 import { Ban, Mail, Send, ShieldCheck, TriangleAlert } from 'lucide-react'
+import { useForm } from 'react-hook-form'
 import { useStore } from '@/store'
 import { api } from '@/lib/api'
 import { Dialog } from '@/components/ui/Dialog'
 import { Button } from '@/components/ui/Button'
 import { TextAreaField } from '@/components/ui/fields'
-import { CompanyFields, emptyForm, focusFirst, fromForm, validate } from '@/components/CompanyFields'
+import { CompanyFields, emptyForm, focusFirst, fromForm } from '@/components/CompanyFields'
+import { createCompanySchema } from '@/validation/createCompany'
+
+const duplicateEmail = 'An account with this email already exists.'
 
 // Server/network failure shown inside a form or dialog. role=alert so it is announced.
 export function ErrorNote({ children }) {
@@ -25,32 +30,39 @@ export const toPayload = (v) => {
 
 export function AddCompanyDialog({ open, onClose, onCreated }) {
   const { toast } = useStore()
-  const [v, setV] = useState(emptyForm)
-  const [errors, setErrors] = useState({})
-  const [serverError, setServerError] = useState('')
-  const [busy, setBusy] = useState(false)
-  useEffect(() => { if (open) { setV(emptyForm); setErrors({}); setServerError(''); setBusy(false) } }, [open])
+  const { watch, setValue, setError, clearErrors, trigger, reset, handleSubmit, formState } = useForm({
+    defaultValues: emptyForm,
+    resolver: zodResolver(createCompanySchema),
+    shouldFocusError: false,
+  })
+  const v = watch()
+  const { errors, isSubmitting: busy, isSubmitted } = formState
+  const fieldErrors = Object.fromEntries(Object.entries(errors).map(([key, error]) => [key, error.message]))
+  useEffect(() => { if (open) reset() }, [open, reset])
+  useEffect(() => {
+    if (open && !busy && errors.adminEmail?.type === 'server') focusFirst({ adminEmail: true })
+  }, [open, busy, errors.adminEmail?.type])
 
   const change = (next) => {
-    setV(next); setServerError('')
-    if (Object.keys(errors).length) setErrors((prev) => Object.fromEntries(Object.entries(prev).filter(([k]) => next[k] === v[k])))
+    const changed = Object.keys(next).filter((key) => next[key] !== v[key])
+    for (const key of changed) setValue(key, next[key], { shouldDirty: true })
+    clearErrors('root')
+    if (isSubmitted) void trigger(changed)
   }
-  const submit = async (e) => {
-    e.preventDefault()
-    const found = validate(v)
-    setErrors(found)
-    if (Object.keys(found).length) return focusFirst(found)
-    setBusy(true); setServerError('')
+  const submit = handleSubmit(async (data) => {
     try {
-      const c = await api.post('/super-admin/companies', toPayload(v))
+      const c = await api.post('/super-admin/companies', data)
       toast('success', 'Company account created successfully.')
       onClose(); onCreated?.(c)
-    } catch {
-      setServerError('Unable to create company. Please try again.')
-      setBusy(false)
+    } catch (err) {
+      if (err.status === 409 && err.message === duplicateEmail) {
+        setError('adminEmail', { type: 'server', message: duplicateEmail })
+        return
+      }
+      setError('root.server', { message: 'Unable to create company. Please try again.' })
       document.getElementById('add-company-error')?.focus()
     }
-  }
+  }, focusFirst)
 
   return (
     <Dialog open={open} onClose={onClose} busy={busy} size="lg" title="Add company" description="Create a new company account and its Company Admin login."
@@ -59,8 +71,8 @@ export function AddCompanyDialog({ open, onClose, onCreated }) {
         <Button type="submit" form="add-company" loading={busy}>{busy ? 'Creating…' : 'Create company'}</Button>
       </>}>
       <form id="add-company" onSubmit={submit} noValidate className="space-y-6 pt-1">
-        <div id="add-company-error" tabIndex={-1} className="outline-none"><ErrorNote>{serverError}</ErrorNote></div>
-        <CompanyFields v={v} onChange={change} errors={errors} disabled={busy} />
+        <div id="add-company-error" tabIndex={-1} className="outline-none"><ErrorNote>{errors.root?.server?.message}</ErrorNote></div>
+        <CompanyFields v={v} onChange={change} errors={fieldErrors} disabled={busy} creating />
         <p className="flex items-start gap-3 rounded-2xl bg-accent/70 p-4 text-[13px] text-accent-foreground text-pretty">
           <Mail className="mt-0.5 size-4 shrink-0" aria-hidden />
           The Company Admin receives a welcome email with a secure link to set their own password. The link is valid for 72 hours. No password is created or shared.

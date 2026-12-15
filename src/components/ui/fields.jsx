@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
 import { ChevronDown, Eye, EyeOff, CircleAlert } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { DIAL_CODES } from '@/lib/phone'
 
 const control =
   'w-full rounded-xl border border-transparent bg-white text-base sm:text-sm text-foreground shadow-input outline-none transition-[box-shadow,background-color] duration-150 placeholder:text-zinc-400 ' +
@@ -96,19 +97,6 @@ export function PasswordField({ label, error, hint, required, className, id: idP
 }
 
 /* ---------------- Phone with country code (default +92 Pakistan, as in the MVP) ---------------- */
-export const DIAL_CODES = [
-  { code: '+92', iso: 'PK', name: 'Pakistan', flag: '🇵🇰', len: 10, ph: '3001234567' },
-  { code: '+1', iso: 'US', name: 'United States', flag: '🇺🇸', len: 10, ph: '2025550123' },
-  { code: '+44', iso: 'GB', name: 'United Kingdom', flag: '🇬🇧', len: 10, ph: '7911123456' },
-  { code: '+971', iso: 'AE', name: 'UAE', flag: '🇦🇪', len: 9, ph: '501234567' },
-  { code: '+966', iso: 'SA', name: 'Saudi Arabia', flag: '🇸🇦', len: 9, ph: '512345678' },
-  { code: '+91', iso: 'IN', name: 'India', flag: '🇮🇳', len: 10, ph: '9876543210' },
-  { code: '+61', iso: 'AU', name: 'Australia', flag: '🇦🇺', len: 9, ph: '412345678' },
-  { code: '+49', iso: 'DE', name: 'Germany', flag: '🇩🇪', len: 11, ph: '15123456789' },
-  { code: '+90', iso: 'TR', name: 'Turkey', flag: '🇹🇷', len: 10, ph: '5321234567' },
-  { code: '+974', iso: 'QA', name: 'Qatar', flag: '🇶🇦', len: 8, ph: '33123456' },
-  { code: '+968', iso: 'OM', name: 'Oman', flag: '🇴🇲', len: 8, ph: '91234567' },
-]
 const byLen = [...DIAL_CODES].sort((a, b) => b.code.length - a.code.length)
 
 export function parsePhone(raw) {
@@ -128,7 +116,7 @@ export const phoneError = (value, required = false) => {
   return ''
 }
 
-export function PhoneField({ label, error, hint, required, value = '', onChange, dialHint, disabled, className, id: idProp, ...props }) {
+export function PhoneField({ label, error, hint, required, value = '', onChange, dialHint, disabled, className, id: idProp, strict = false, ...props }) {
   const auto = useId(); const id = idProp || auto
   const parsed = parsePhone(value)
   const [dial, setDial] = useState(parsed.dial)
@@ -136,8 +124,34 @@ export function PhoneField({ label, error, hint, required, value = '', onChange,
   useEffect(() => { if (value && value !== lastValue.current) setDial(parsePhone(value).dial); lastValue.current = value }, [value])
   useEffect(() => { if (!value && dialHint) setDial(dialHint) }, [dialHint]) // eslint-disable-line react-hooks/exhaustive-deps
   const spec = DIAL_CODES.find((c) => c.code === dial) || DIAL_CODES[0]
-  const national = value ? parsed.national : ''
+  const national = strict && value ? value.slice(parsed.dial.length) : parsed.national
   const emit = (code, num) => onChange(num ? `${code}${num}` : '')
+  const changeDial = (event) => {
+    const code = event.target.value
+    setDial(code)
+    const max = DIAL_CODES.find((entry) => entry.code === code)?.len ?? 15
+    emit(code, strict ? national : national.slice(0, max))
+  }
+  const changeNumber = (event) => {
+    const raw = event.target.value
+    if (strict) {
+      const pasted = byLen.find((entry) => raw.startsWith(entry.code) && raw.length > entry.code.length)
+      if (pasted) {
+        setDial(pasted.code)
+        onChange(raw)
+      } else {
+        emit(dial, raw)
+      }
+      return
+    }
+    if (raw.startsWith('+') || raw.startsWith('00')) {
+      const next = parsePhone(raw.replace(/^00/, '+'))
+      setDial(next.dial)
+      emit(next.dial, next.national)
+      return
+    }
+    emit(dial, raw.replace(/\D/g, '').replace(/^0+/, '').slice(0, spec.len))
+  }
 
   return (
     <FieldShell {...{ id, label, required, error, hint, className }}>
@@ -146,14 +160,14 @@ export function PhoneField({ label, error, hint, required, value = '', onChange,
           <span className="text-base leading-none" aria-hidden>{spec.flag}</span>
           <span className="tnum text-sm font-semibold">{spec.code}</span>
           <ChevronDown className="ml-auto size-3.5 text-zinc-400" aria-hidden />
-          <select value={dial} disabled={disabled} aria-label="Country code" onChange={(e) => { setDial(e.target.value); emit(e.target.value, national.slice(0, DIAL_CODES.find((c) => c.code === e.target.value)?.len ?? 15)) }}
+          <select value={dial} disabled={disabled} aria-label="Country code" onChange={changeDial}
             className="absolute inset-0 size-full cursor-pointer opacity-0">
             {DIAL_CODES.map((c) => <option key={c.iso} value={c.code}>{c.flag} {c.name} ({c.code})</option>)}
           </select>
         </div>
         <input id={id} type="tel" inputMode="numeric" autoComplete="tel-national" value={national} disabled={disabled} placeholder={spec.ph}
           aria-invalid={!!error} aria-required={required || undefined} aria-describedby={describe(id, error, hint)}
-          onChange={(e) => { const raw = e.target.value; if (raw.startsWith('+') || raw.startsWith('00')) { const p = parsePhone(raw.replace(/^00/, '+')); setDial(p.dial); emit(p.dial, p.national); return } emit(dial, raw.replace(/\D/g, '').replace(/^0+/, '').slice(0, spec.len)) }}
+          onChange={changeNumber}
           className="tnum h-full min-w-0 flex-1 bg-transparent px-3 text-base outline-none placeholder:text-zinc-400 sm:text-sm" {...props} />
       </div>
     </FieldShell>

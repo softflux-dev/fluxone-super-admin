@@ -30,7 +30,11 @@ export function validate(v) {
   return e
 }
 
-export const FIELD_IDS = { name: 'cf-name', industry: 'cf-industry', currency: 'cf-currency', country: 'cf-country', adminName: 'cf-adminName', adminEmail: 'cf-adminEmail', adminPhone: 'cf-adminPhone' }
+export const FIELD_IDS = {
+  name: 'cf-name', industry: 'cf-industry', currency: 'cf-currency', country: 'cf-country',
+  state: 'cf-state', city: 'cf-city', address: 'cf-address', description: 'cf-desc',
+  adminName: 'cf-adminName', adminDesignation: 'cf-adminDesignation', adminEmail: 'cf-adminEmail', adminPhone: 'cf-adminPhone',
+}
 export const focusFirst = (errors) => {
   const key = Object.keys(FIELD_IDS).find((k) => errors[k])
   if (key) document.getElementById(FIELD_IDS[key])?.focus()
@@ -56,7 +60,7 @@ function Mark({ on, children, className }) {
   )
 }
 
-export function CompanyFields({ v, onChange, errors = {}, highlight = {}, current = {}, adminOnly = false, disabled = false }) {
+export function CompanyFields({ v, onChange, errors = {}, highlight = {}, current = {}, adminOnly = false, disabled = false, creating = false }) {
   const set = (k) => (e) => onChange({ ...v, [k]: e.target.value })
   const country = COUNTRIES.find((c) => c.name === v.country)
   const states = country ? Object.keys(country.states) : []
@@ -91,25 +95,25 @@ export function CompanyFields({ v, onChange, errors = {}, highlight = {}, curren
             <option value="" disabled>Select country</option>
             {COUNTRIES.map((c) => <option key={c.iso}>{c.name}</option>)}
           </SelectField>
-          <SelectField id="cf-state" label="State / province" disabled={disabled || !country} value={v.state} hint={!country ? 'Select a country first' : undefined}
+          <SelectField id="cf-state" label="State / province" required={creating && !!country} disabled={disabled || !country} value={v.state} error={errors.state} hint={!country ? 'Select a country first' : undefined}
             onChange={(e) => onChange({ ...v, state: e.target.value, city: '' })}>
             <option value="">Select state / province</option>
             {states.map((s) => <option key={s}>{s}</option>)}
           </SelectField>
-          <SelectField id="cf-city" label="City" disabled={disabled || !v.state} value={v.city} hint={country && !v.state ? 'Select a state / province first' : undefined} onChange={set('city')}>
+          <SelectField id="cf-city" label="City" disabled={disabled || !v.state} value={v.city} error={errors.city} hint={country && !v.state ? 'Select a state / province first' : undefined} onChange={set('city')}>
             <option value="">Select city</option>
             {cities.map((c) => <option key={c}>{c}</option>)}
           </SelectField>
-          <TextField id="cf-address" className="sm:col-span-2" label="Address" disabled={disabled} value={v.address} placeholder="Street, area, postcode" maxLength={160} autoComplete="street-address" onChange={set('address')} />
-          <TextAreaField id="cf-desc" className="sm:col-span-2" label="Company description" disabled={disabled} value={v.description} max={300} placeholder="What does this company do?" onChange={set('description')} />
+          <TextField id="cf-address" className="sm:col-span-2" label="Address" disabled={disabled} value={v.address} error={errors.address} placeholder="Street, area, postcode" maxLength={160} autoComplete="street-address" onChange={set('address')} />
+          <TextAreaField id="cf-desc" className="sm:col-span-2" label="Company description" disabled={disabled} value={v.description} error={errors.description} max={300} placeholder="What does this company do?" onChange={set('description')} />
         </Section>
       )}
 
       <Section icon={UserRound} title="Company admin">
         <Mark on={highlight.adminName}><TextField id="cf-adminName" label="Full name" required disabled={disabled} value={v.adminName} error={errors.adminName} hint={was('adminName')} placeholder="e.g. Ayesha Khan" autoComplete="off" onChange={set('adminName')} /></Mark>
-        <Mark on={highlight.adminDesignation}><TextField id="cf-adminDesignation" label="Designation" disabled={disabled} value={v.adminDesignation} hint={was('adminDesignation')} placeholder="Owner, CEO, Director…" onChange={set('adminDesignation')} /></Mark>
+        <Mark on={highlight.adminDesignation}><TextField id="cf-adminDesignation" label="Designation" disabled={disabled} value={v.adminDesignation} error={errors.adminDesignation} hint={was('adminDesignation')} placeholder="Owner, CEO, Director…" onChange={set('adminDesignation')} /></Mark>
         <Mark on={highlight.adminEmail}><TextField id="cf-adminEmail" type="email" label="Login email" required disabled={disabled} value={v.adminEmail} error={errors.adminEmail} hint={was('adminEmail') || 'Used to sign in. Must be unique across the platform.'} placeholder="name@company.com" autoComplete="off" onChange={set('adminEmail')} /></Mark>
-        <Mark on={highlight.adminPhone}><PhoneField id="cf-adminPhone" label="Phone number" disabled={disabled} value={v.adminPhone} error={errors.adminPhone} hint={was('adminPhone')} dialHint={country?.dial} onChange={(val) => onChange({ ...v, adminPhone: val })} /></Mark>
+        <Mark on={highlight.adminPhone}><PhoneField id="cf-adminPhone" label="Phone number" strict={creating} disabled={disabled} value={v.adminPhone} error={errors.adminPhone} hint={was('adminPhone')} dialHint={country?.dial} onChange={(val) => onChange({ ...v, adminPhone: val })} /></Mark>
       </Section>
     </div>
   )
