@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
-import { Check, CircleCheck, Lock, Mail, Pencil, RefreshCw, Save, ShieldCheck, UserRound } from 'lucide-react'
+import { CircleCheck, Lock, Mail, Pencil, RefreshCw, Save } from 'lucide-react'
 import { useStore } from '@/store'
 import { api } from '@/lib/api'
 import { ErrorNote } from '@/components/CompanyDialogs'
 import { Button } from '@/components/ui/Button'
 import { Dialog } from '@/components/ui/Dialog'
-import { Avatar, PageHeader, Tabs, panelProps } from '@/components/ui/misc'
+import { Avatar, PageHeader } from '@/components/ui/misc'
 import { OtpInput, PasswordField, PhoneField, TextField, parsePhone, phoneError } from '@/components/ui/fields'
 import { cn, isEmail } from '@/lib/utils'
 
@@ -31,7 +31,7 @@ function EmailDialog({ open, onClose }) {
   const [formError, setFormError] = useState('')
   const [code, setCode] = useState('')
   const [codeError, setCodeError] = useState('')
-    const [left, setLeft] = useState(600)
+  const [left, setLeft] = useState(600)
   const [cool, setCool] = useState(30)
   const [lock, setLock] = useState(0)
   const [busy, setBusy] = useState(false)
@@ -129,72 +129,8 @@ function EmailDialog({ open, onClose }) {
   )
 }
 
-const RULES = [
-  ['8+ characters', (p) => p.length >= 8], ['Uppercase letter', (p) => /[A-Z]/.test(p)], ['Lowercase letter', (p) => /[a-z]/.test(p)],
-  ['A number', (p) => /\d/.test(p)], ['A symbol', (p) => /[^A-Za-z0-9]/.test(p)],
-]
-
-function SecurityTab() {
-  const { endSession, toast } = useStore()
-  const navigate = useNavigate()
-  const [serverError, setServerError] = useState('')
-  const [f, setF] = useState({ cur: '', next: '', again: '' })
-  const [errors, setErrors] = useState({})
-  const [busy, setBusy] = useState(false)
-  const [done, setDone] = useState(false)
-  const passed = RULES.filter(([, t]) => t(f.next)).length
-  const tone = 'bg-primary' // one colour: the filled segments and the word below show the strength
-  const word = ['', 'Weak', 'Weak', 'Fair', 'Good', 'Strong'][passed]
-  const set = (k) => (e) => { setF({ ...f, [k]: e.target.value }); setErrors({}) }
-
-  const submit = async (e) => {
-    e.preventDefault()
-    const n = {}
-    if (!f.cur) n.cur = 'Enter your current password.'
-    if (passed < 5) n.next = 'Use 8+ characters with upper and lower case letters, a number and a symbol.'
-    else if (f.next === f.cur) n.next = 'The new password must be different from your current password.'
-    if (f.again !== f.next) n.again = 'The two passwords do not match.'
-    setErrors(n)
-    const first = ['cur', 'next', 'again'].find((k) => n[k])
-    if (first) return document.getElementById(`pw-${first}`)?.focus()
-    setBusy(true); setServerError('')
-    try {
-      await api.post('/super-admin/me/password', { currentPassword: f.cur, newPassword: f.next })
-      setDone(true); toast('success', 'Password changed. You have been signed out of all sessions.')
-      setTimeout(() => { endSession(); navigate('/login') }, 2200)
-    } catch (err) {
-      err.status === 400 ? setErrors({ cur: err.message }) : setServerError(err.message)
-      if (err.status === 400) document.getElementById('pw-cur')?.focus()
-    } finally { setBusy(false) }
-  }
-
-  return (
-    <form onSubmit={submit} noValidate className="surface max-w-xl space-y-5 p-5 sm:p-7">
-      <div><h2 className="text-base font-semibold">Change password</h2><p className="mt-0.5 text-sm text-muted-foreground">After changing it, every active session is signed out.</p></div>
-      <PasswordField id="pw-cur" label="Current password" required autoComplete="current-password" value={f.cur} error={errors.cur} onChange={set('cur')} disabled={done} />
-      <div className="space-y-3">
-        <PasswordField id="pw-next" label="New password" required autoComplete="new-password" value={f.next} error={errors.next} onChange={set('next')} disabled={done} />
-        <div aria-hidden={!f.next} className={cn('space-y-2.5 transition-opacity duration-200', !f.next && 'opacity-50')}>
-          <div className="flex gap-1.5">{RULES.map((_, i) => <span key={i} className={cn('h-1.5 flex-1 rounded-full transition-colors duration-300', i < passed ? tone : 'bg-zinc-200')} />)}</div>
-          <div className="flex items-center justify-between"><span className="text-xs font-semibold" aria-live="polite">{f.next ? `Strength: ${word}` : 'Strength'}</span></div>
-          <ul className="grid grid-cols-2 gap-x-3 gap-y-1.5">
-            {RULES.map(([label, t]) => { const ok = t(f.next); return (
-              <li key={label} className={cn('flex items-center gap-1.5 text-xs transition-colors duration-200', ok ? 'font-medium text-foreground' : 'text-muted-foreground')}>
-                <span className={cn('grid size-4 place-items-center rounded-full transition-colors duration-200', ok ? 'bg-primary text-white' : 'bg-zinc-200')}>{ok && <Check className="size-3" aria-hidden />}</span>{label}
-              </li>) })}
-          </ul>
-        </div>
-      </div>
-      <PasswordField id="pw-again" label="Re-enter new password" required autoComplete="new-password" value={f.again} error={errors.again} onChange={set('again')} disabled={done} />
-      <ErrorNote>{serverError}</ErrorNote>
-      <Button type="submit" loading={busy} disabled={done}>{done ? <><Check className="size-4" aria-hidden />Password updated</> : 'Update password'}</Button>
-    </form>
-  )
-}
-
 export default function SettingsPage() {
   const { profile, updateProfile, toast } = useStore()
-  const [tab, setTab] = useState('personal')
   const [editing, setEditing] = useState(false)
   const [v, setV] = useState({ name: '', designation: '', phone: '' })
   const [errors, setErrors] = useState({})
@@ -222,42 +158,37 @@ export default function SettingsPage() {
 
   return (
     <>
-      <PageHeader title="Settings" description="Manage your own profile, email and password." />
-      <Tabs id="settings" value={tab} onChange={setTab} className="mb-6" tabs={[{ key: 'personal', label: 'Personal', icon: UserRound }, { key: 'security', label: 'Security', icon: ShieldCheck }]} />
-      <div {...panelProps('settings', tab)}>
-        {tab === 'personal' ? (
-          <section className="surface p-5 sm:p-7" aria-label="Personal details">
-            <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-              <Avatar name={profile.name} src={profile.image} size="lg" />
-              <div className="min-w-0 flex-1"><h2 className="text-xl font-semibold tracking-tight">{profile.name}</h2><p className="text-sm text-muted-foreground">{profile.designation} · Super Admin</p></div>
-              {!editing && <Button variant="secondary" onClick={edit}><Pencil className="size-4" aria-hidden />Edit</Button>}
+      <PageHeader title="Settings" description="Manage your own profile and email." />
+      <section className="surface p-5 sm:p-7" aria-label="Personal details">
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+          <Avatar name={profile.name} src={profile.image} size="lg" />
+          <div className="min-w-0 flex-1"><h2 className="text-xl font-semibold tracking-tight">{profile.name}</h2><p className="text-sm text-muted-foreground">{profile.designation} · Super Admin</p></div>
+          {!editing && <Button variant="secondary" onClick={edit}><Pencil className="size-4" aria-hidden />Edit</Button>}
+        </div>
+        <hr className="my-6 border-border" />
+        {editing ? (
+          <form onSubmit={save} noValidate className="space-y-5">
+            <ErrorNote>{serverError}</ErrorNote>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <TextField id="pf-name" data-autofocus label="Name" required value={v.name} error={errors.name} onChange={(e) => { setV({ ...v, name: e.target.value }); setErrors({}) }} />
+              <TextField label="Designation" value={v.designation} onChange={(e) => setV({ ...v, designation: e.target.value })} />
+              <PhoneField id="pf-phone" label="Phone number" value={v.phone} error={errors.phone} onChange={(val) => { setV({ ...v, phone: val }); setErrors({}) }} />
+              <Locked label="Email" value={profile.email} />
             </div>
-            <hr className="my-6 border-border" />
-            {editing ? (
-              <form onSubmit={save} noValidate className="space-y-5">
-                <ErrorNote>{serverError}</ErrorNote>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <TextField id="pf-name" data-autofocus label="Name" required value={v.name} error={errors.name} onChange={(e) => { setV({ ...v, name: e.target.value }); setErrors({}) }} />
-                  <TextField label="Designation" value={v.designation} onChange={(e) => setV({ ...v, designation: e.target.value })} />
-                  <PhoneField id="pf-phone" label="Phone number" value={v.phone} error={errors.phone} onChange={(val) => { setV({ ...v, phone: val }); setErrors({}) }} />
-                  <Locked label="Email" value={profile.email} />
-                </div>
-                <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"><Button variant="secondary" onClick={() => setEditing(false)} disabled={busy}>Cancel</Button><Button type="submit" loading={busy}><Save className="size-4" aria-hidden />Save changes</Button></div>
-              </form>
-            ) : (
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Locked label="Name" value={profile.name} /><Locked label="Designation" value={profile.designation} />
-                <Locked label="Phone number" value={profile.phone ? `${p.dial} ${p.national}` : ''} />
-                <div className="flex flex-col gap-1.5">
-                  <span className="text-[13px] font-semibold text-zinc-700">Email</span>
-                  <div className="flex h-11 items-center gap-2 rounded-xl bg-muted/70 pr-1.5 pl-3.5 text-sm text-zinc-700"><span className="truncate">{profile.email}</span>
-                    <Button size="sm" variant="soft" className="ml-auto" onClick={() => setEmailOpen(true)}><Mail className="size-3.5" aria-hidden />Change</Button></div>
-                </div>
-              </div>
-            )}
-          </section>
-        ) : <SecurityTab />}
-      </div>
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"><Button variant="secondary" onClick={() => setEditing(false)} disabled={busy}>Cancel</Button><Button type="submit" loading={busy}><Save className="size-4" aria-hidden />Save changes</Button></div>
+          </form>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Locked label="Name" value={profile.name} /><Locked label="Designation" value={profile.designation} />
+            <Locked label="Phone number" value={profile.phone ? `${p.dial} ${p.national}` : ''} />
+            <div className="flex flex-col gap-1.5">
+              <span className="text-[13px] font-semibold text-zinc-700">Email</span>
+              <div className="flex h-11 items-center gap-2 rounded-xl bg-muted/70 pr-1.5 pl-3.5 text-sm text-zinc-700"><span className="truncate">{profile.email}</span>
+                <Button size="sm" variant="soft" className="ml-auto" onClick={() => setEmailOpen(true)}><Mail className="size-3.5" aria-hidden />Change</Button></div>
+            </div>
+          </div>
+        )}
+      </section>
       <EmailDialog open={emailOpen} onClose={() => setEmailOpen(false)} />
     </>
   )
