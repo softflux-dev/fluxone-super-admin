@@ -71,12 +71,13 @@ function EmailDialog({ open, onClose }) {
   const verify = async (e) => {
     e.preventDefault()
     if (lock > 0) return
-    if (left === 0) return setCodeError('This code has expired. Request a new one.')
+    const invalidOtpMessage = 'Invalid or expired OTP. Please request a new code.'
+    if (left === 0) return setCodeError(invalidOtpMessage)
     setBusy(true)
     try { await api.post('/super-admin/me/email/verify', { code }); setStep('done') }
     catch (err) {
       setCode('')
-      setCodeError(err.message)
+      setCodeError([410, 422, 429].includes(err.status) ? invalidOtpMessage : err.message)
       if (err.status === 429) setLock(60)
       if (err.status === 410) setLeft(0)
     } finally { setBusy(false) }
@@ -119,8 +120,8 @@ function EmailDialog({ open, onClose }) {
         {step === 'done' && (
           <motion.div key="d" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex flex-col items-center py-4 text-center">
             <motion.span initial={{ scale: 0.25, opacity: 0, filter: 'blur(4px)' }} animate={{ scale: 1, opacity: 1, filter: 'blur(0px)' }} transition={{ type: 'spring', duration: 0.5, bounce: 0 }} className="grid size-16 place-items-center rounded-full bg-muted text-foreground"><CircleCheck className="size-9" aria-hidden /></motion.span>
-            <p className="mt-4 font-semibold">Email updated</p>
-            <p className="mt-1 text-sm text-muted-foreground text-pretty">You have been logged out of all sessions. Sign in again with <b className="text-foreground">{f.email.trim()}</b>.</p>
+            <p className="mt-4 font-semibold text-pretty">Email updated. You have been logged out of all sessions.</p>
+            <p className="mt-1 text-sm text-muted-foreground text-pretty">Sign in again with <b className="text-foreground">{f.email.trim()}</b>.</p>
           </motion.div>
         )}
       </AnimatePresence>

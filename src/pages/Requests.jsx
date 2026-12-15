@@ -75,8 +75,8 @@ function ApproveDialog({ req, onClose, onDone }) {
   useEffect(() => { setBusy(false); setError('') }, [req])
   const confirm = async () => {
     setBusy(true); setError('')
-    try { await api.post(`/super-admin/requests/${req.id}/approve`); toast('success', 'Request approved. The Company Admin was notified.'); onDone(); onClose() }
-    catch (e) { setError(e.message); setBusy(false) }
+    try { await api.post(`/super-admin/requests/${req.id}/approve`); toast('success', 'Change request approved. Details have been updated.'); onDone(); onClose() }
+    catch { setError('Unable to approve request. Please try again.'); setBusy(false) }
   }
   return (
     <Dialog open={!!req} onClose={onClose} busy={busy} size="sm" title="Approve this request?" description={req ? `${refOf(req.id)} · ${req.companyName}` : ''}
@@ -96,9 +96,11 @@ function RejectDialog({ req, onClose, onDone }) {
   const [busy, setBusy] = useState(false)
   useEffect(() => { setReason(''); setError(''); setBusy(false) }, [req])
   const confirm = async () => {
-    if (reason.trim().length < 5) return setError('Give the Company Admin a reason (5+ characters).')
+    const trimmedReason = reason.trim()
+    if (!trimmedReason) return setError('Please enter a rejection reason before confirming.')
+    if (trimmedReason.length < 5) return setError('Give the Company Admin a reason (5+ characters).')
     setBusy(true)
-    try { await api.post(`/super-admin/requests/${req.id}/reject`, { reason: reason.trim() }); toast('success', 'Request rejected. The reason was recorded.'); onDone(); onClose() }
+    try { await api.post(`/super-admin/requests/${req.id}/reject`, { reason: trimmedReason }); toast('success', 'Change request rejected. Reason sent to Company Admin.'); onDone(); onClose() }
     catch (e) { setError(e.message); setBusy(false) }
   }
   return (

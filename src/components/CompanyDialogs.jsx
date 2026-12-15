@@ -43,10 +43,10 @@ export function AddCompanyDialog({ open, onClose, onCreated }) {
     setBusy(true); setServerError('')
     try {
       const c = await api.post('/super-admin/companies', toPayload(v))
-      toast('success', `Company created. A set-password link was emailed to ${c.admin.email}.`)
+      toast('success', 'Company account created successfully.')
       onClose(); onCreated?.(c)
-    } catch (err) {
-      setServerError(err.message)
+    } catch {
+      setServerError('Unable to create company. Please try again.')
       setBusy(false)
       document.getElementById('add-company-error')?.focus()
     }
@@ -85,9 +85,12 @@ export function BlockDialog({ company: target, onClose, onDone }) {
     setBusy(true); setError('')
     try {
       await api.post(`/super-admin/companies/${company.id}/${blocking ? 'block' : 'unblock'}`, blocking ? { reason: reason.trim() } : {})
-      toast('success', blocking ? 'Company blocked. Every user has lost access.' : 'Company access has been restored.')
+      toast('success', blocking ? 'Company has been blocked. All users have lost access.' : 'Company access has been restored.')
       onClose(); onDone?.()
-    } catch (err) { setError(err.message); setBusy(false) }
+    } catch {
+      setError(blocking ? 'Unable to block company. Please try again.' : 'Unable to unblock company. Please try again.')
+      setBusy(false)
+    }
   }
   return (
     <Dialog open={!!target} onClose={onClose} busy={busy} size="sm" title={blocking ? `Block ${company?.name}?` : `Restore ${company?.name}?`}
