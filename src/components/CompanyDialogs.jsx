@@ -11,6 +11,7 @@ import { CompanyFields, emptyForm, focusFirst, fromForm } from '@/components/Com
 import { createCompanySchema } from '@/validation/createCompany'
 
 const duplicateEmail = 'An account with this email already exists.'
+const duplicateCompany = 'A company with this name already exists.'
 
 // Server/network failure shown inside a form or dialog. role=alert so it is announced.
 export function ErrorNote({ children }) {
@@ -40,8 +41,10 @@ export function AddCompanyDialog({ open, onClose, onCreated }) {
   const fieldErrors = Object.fromEntries(Object.entries(errors).map(([key, error]) => [key, error.message]))
   useEffect(() => { if (open) reset() }, [open, reset])
   useEffect(() => {
-    if (open && !busy && errors.adminEmail?.type === 'server') focusFirst({ adminEmail: true })
-  }, [open, busy, errors.adminEmail?.type])
+    if (open && !busy && (errors.name?.type === 'server' || errors.adminEmail?.type === 'server')) {
+      focusFirst({ name: errors.name?.type === 'server', adminEmail: errors.adminEmail?.type === 'server' })
+    }
+  }, [open, busy, errors.name?.type, errors.adminEmail?.type])
 
   const change = (next) => {
     const changed = Object.keys(next).filter((key) => next[key] !== v[key])
@@ -57,6 +60,10 @@ export function AddCompanyDialog({ open, onClose, onCreated }) {
     } catch (err) {
       if (err.status === 409 && err.message === duplicateEmail) {
         setError('adminEmail', { type: 'server', message: duplicateEmail })
+        return
+      }
+      if (err.status === 409 && err.code === 'COMPANY_NAME_EXISTS') {
+        setError('name', { type: 'server', message: duplicateCompany })
         return
       }
       setError('root.server', { message: 'Unable to create company. Please try again.' })

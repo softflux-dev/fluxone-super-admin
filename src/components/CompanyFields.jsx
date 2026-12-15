@@ -15,7 +15,7 @@ export const fromForm = (v) => ({
   admin: { name: v.adminName.trim(), email: v.adminEmail.trim(), phone: v.adminPhone, designation: v.adminDesignation.trim() },
 })
 
-// Duplicate name/email is decided by the server (one generic message, per the PM).
+// Duplicate name/email is decided by the server.
 export function validate(v) {
   const e = {}
   if (!v.name.trim()) e.name = 'Enter the company name.'
