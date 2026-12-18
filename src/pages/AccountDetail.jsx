@@ -68,7 +68,8 @@ export default function AccountDetail() {
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
   const { toast } = useStore()
-  const { data: company, error, reload } = useFetch(`/super-admin/companies/${id}`)
+  const companyPath = `/super-admin/companies/${id}`
+  const { data: company, dataPath, error, reload } = useFetch(companyPath)
 
   const [tab, setTab] = useState('overview')
   const [editing, setEditing] = useState(params.get('edit') === '1')
@@ -79,6 +80,11 @@ export default function AccountDetail() {
   const [busy, setBusy] = useState(false)
   const [v, setV] = useState(null)
   useEffect(() => { document.title = `${company?.name || 'Company'} · Flux One Super Admin` }, [company?.name])
+  useEffect(() => {
+    if (dataPath === companyPath && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id) && /^[A-Z]{3}-CMP-\d{5}$/.test(company?.id)) {
+      navigate(`/accounts/${company.id}`, { replace: true })
+    }
+  }, [company?.id, companyPath, dataPath, id, navigate])
   useEffect(() => { if (params.has('edit')) setParams({}, { replace: true }) }, []) // eslint-disable-line
   // Opened with ?edit=1 (row action): fill the form as soon as the company arrives.
   useEffect(() => { if (company && editing && !v) setV(toForm(company)) }, [company, editing, v])
@@ -184,7 +190,7 @@ export default function AccountDetail() {
             </section>
           </div>
         ))}
-        {tab === 'history' && <section className="surface p-5 sm:p-6" aria-label="Company history"><Timeline id={company.id} /></section>}
+        {tab === 'history' && <section className="surface p-5 sm:p-6" aria-label="Company history"><Timeline id={id} /></section>}
       </div>
 
       <BlockDialog company={blockTarget} onClose={() => setBlockTarget(null)} onDone={reload} />

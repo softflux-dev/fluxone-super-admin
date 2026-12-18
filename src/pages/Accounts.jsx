@@ -12,6 +12,7 @@ import { AddCompanyDialog, BlockDialog, ResendLinkDialog } from '@/components/Co
 import { fmtDate } from '@/lib/utils'
 
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1)
+const companyPath = (company) => `/accounts/${company.ref || company.id}`
 const where = (c) => [c.city, c.country].filter(Boolean).join(', ') || '—'
 const phone = (p) => { if (!p) return '—'; const x = parsePhone(p); return `${x.dial} ${x.national}` }
 
@@ -48,11 +49,11 @@ export default function Accounts() {
   const reset = () => { setQ(''); setStatus('all'); setRange({ from: '', to: '' }); setPage(1) }
   const first = loading && !data
   const onFilter = (set) => (v) => { set(v); setPage(1) }
-  const open = (c) => navigate(`/accounts/${c.id}`)
+  const open = (c) => navigate(companyPath(c))
   const actions = (c) => ({
     subject: c.name,
     onView: () => open(c),
-    onEdit: () => navigate(`/accounts/${c.id}?edit=1`),
+    onEdit: () => navigate(`${companyPath(c)}?edit=1`),
     onResend: c.passwordSet ? undefined : () => setResendTarget(c),
     onBlock: c.status === 'active' ? () => setBlockTarget(c) : undefined,
     onUnblock: c.status === 'blocked' ? () => setBlockTarget(c) : undefined,
@@ -89,7 +90,7 @@ export default function Accounts() {
                 <Avatar name={c.name} size="sm" />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0"><Link to={`/accounts/${c.id}`} className="block text-sm font-semibold break-words">{c.name}</Link><p className="mt-0.5 font-mono text-[11px] font-semibold tracking-wider text-accent-foreground">{c.ref}</p></div>
+                    <div className="min-w-0"><Link to={companyPath(c)} className="block text-sm font-semibold break-words">{c.name}</Link><p className="mt-0.5 font-mono text-[11px] font-semibold tracking-wider text-accent-foreground">{c.ref}</p></div>
                     <div className="-mt-1 -mr-2 flex shrink-0 items-center gap-1"><StatusBadge status={cap(c.status)} /><RowActions {...actions(c)} /></div>
                   </div>
                   <p className="mt-1.5 flex items-start gap-1 text-xs text-muted-foreground"><MapPin className="mt-0.5 size-3 shrink-0" aria-hidden />{where(c)}</p>
@@ -116,7 +117,7 @@ export default function Accounts() {
                       <div className="flex items-center gap-2.5">
                         <Avatar name={c.name} size="sm" />
                         <div className="min-w-0">
-                          <Link to={`/accounts/${c.id}`} className="block truncate text-sm font-semibold transition-colors hover:text-primary">{c.name}</Link>
+                          <Link to={companyPath(c)} className="block truncate text-sm font-semibold transition-colors hover:text-primary">{c.name}</Link>
                           <span className="block font-mono text-[11px] font-semibold tracking-wider text-accent-foreground select-all">{c.ref}</span>
                           <span className="text-[11px] whitespace-nowrap text-muted-foreground">{c.industry} · Est. {fmtDate(c.createdAt)}</span>
                         </div>
