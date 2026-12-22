@@ -122,7 +122,7 @@ export default function AccountDetail() {
       <header className="surface flex flex-wrap items-center gap-5 p-5 sm:p-6">
         <Avatar name={company.name} size="lg" />
         <div className="min-w-0 flex-1 basis-60">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5"><h1 className="text-2xl font-semibold tracking-tight text-balance">{company.name}</h1><StatusBadge status={blocked ? 'Blocked' : 'Active'} /></div>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5"><h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl md:text-3xl">{company.name}</h1><StatusBadge status={blocked ? 'Blocked' : 'Active'} /></div>
           <p className="mt-1.5 text-sm text-muted-foreground"><span className="rounded-md bg-accent px-2 py-0.5 font-mono text-xs font-semibold tracking-wider text-accent-foreground">{company.ref}</span> · {company.industry} · {[company.city, company.country].filter(Boolean).join(', ')} · Created {fmtDate(company.createdAt)}</p>
         </div>
         <div className="flex w-full flex-wrap gap-2 xl:w-auto">

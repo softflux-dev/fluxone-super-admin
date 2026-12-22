@@ -158,7 +158,7 @@ export default function SettingsPage() {
 
   return (
     <>
-      <PageHeader title="Settings" description="Manage your own profile and email." />
+      <PageHeader className="mb-6" title="Settings" description="Manage your own profile and email." />
       <section className="surface p-5 sm:p-7" aria-label="Personal details">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
           <Avatar name={profile.name} src={profile.image} size="lg" />

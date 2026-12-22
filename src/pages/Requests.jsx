@@ -149,7 +149,7 @@ export default function Requests() {
 
   return (
     <>
-      <PageHeader title="Change Requests" description="Review profile update requests submitted by Company Admins. New requests appear here live." />
+      <PageHeader className="mb-6" title="Change Requests" description="Review profile update requests submitted by Company Admins. New requests appear here live." />
       <FilterBar>
         <SearchInput label="Search requests" value={q} onChange={onFilter(setQ)} placeholder="Search requests" />
         <div className="max-w-full overflow-x-auto overscroll-x-contain">

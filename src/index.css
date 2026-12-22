@@ -1,7 +1,9 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:is(.dark *));
+
 @theme {
-  --font-sans: "Segoe UI Variable Text", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Segoe UI", ui-sans-serif, system-ui, sans-serif;
 
   /* Neutral greys plus one brand accent. No status colours: state is shown with icon, text and weight. */
   /* Neutral ramp tinted a touch toward the brand hue (328) so greys, borders and surfaces sit in the same palette as the accent. */
@@ -17,19 +19,19 @@
   --color-zinc-900: oklch(0.21 0.024 328);
   --color-zinc-950: oklch(0.17 0.04 328);
 
-  --color-background: var(--color-zinc-50);
-  --color-foreground: oklch(0.2 0.025 328);
+  --color-background: #f7f8fc;
+  --color-foreground: hsl(222 47% 11%);
   --color-card: #ffffff;
   --color-primary: #8e238f;
   --color-primary-foreground: #ffffff;
   --color-plum: oklch(0.27 0.095 328);
   --color-plum-hover: oklch(0.34 0.11 328);
   --color-deep: var(--color-plum);
-  --color-accent: oklch(0.962 0.018 328);
-  --color-accent-foreground: oklch(0.3 0.12 328);
-  --color-muted: var(--color-zinc-100);
-  --color-muted-foreground: var(--color-zinc-600);
-  --color-border: var(--color-zinc-200);
+  --color-accent: #f3e8f5;
+  --color-accent-foreground: #412283;
+  --color-muted: hsl(210 40% 96%);
+  --color-muted-foreground: hsl(215 16% 47%);
+  --color-border: hsl(214 32% 91%);
   --color-ring: #8e238f;
 
   --radius-xl: 0.75rem;
@@ -39,6 +41,29 @@
   --shadow-pop: 0 0 0 1px rgb(0 0 0 / 0.06), 0 8px 24px -4px rgb(0 0 0 / 0.14);
   --shadow-input: 0 0 0 1px var(--color-zinc-300);
 }
+
+.dark {
+  color-scheme: dark;
+  --color-background: hsl(230 18% 7%);
+  --color-foreground: hsl(210 30% 96%);
+  --color-card: hsl(230 16% 10%);
+  --color-primary: #c084c1;
+  --color-primary-foreground: hsl(230 18% 8%);
+  --color-accent: hsl(299 28% 18%);
+  --color-accent-foreground: hsl(300 40% 88%);
+  --color-muted: hsl(230 14% 15%);
+  --color-muted-foreground: hsl(215 14% 62%);
+  --color-border: hsl(230 12% 20%);
+  --color-ring: #c084c1;
+  --shadow-input: 0 0 0 1px var(--color-border);
+}
+
+/* Existing screens also use literal light tones. Give them dark equivalents. */
+.dark .bg-white { background-color: var(--color-card); }
+.dark .bg-zinc-100, .dark .bg-zinc-200 { background-color: var(--color-muted); }
+.dark .text-zinc-600, .dark .text-zinc-700 { color: var(--color-muted-foreground); }
+.dark .bg-primary.text-white { color: var(--color-primary-foreground); }
+.dark .bg-primary.text-white:hover { color: white; }
 
 @utility surface {
   background-color: var(--color-card);

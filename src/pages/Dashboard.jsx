@@ -4,7 +4,7 @@ import { ArrowUpRight, Ban, Building2, CheckCircle2, ClipboardCheck, Clock, Plus
 import { useStore, fieldLabel } from '@/store'
 import { useFetch } from '@/lib/api'
 import { Button } from '@/components/ui/Button'
-import { Avatar, CountUp, EmptyState, StatusBadge } from '@/components/ui/misc'
+import { Avatar, CountUp, EmptyState, PageHeader, StatusBadge } from '@/components/ui/misc'
 import { Reveal } from '@/components/ui/Reveal'
 import { fmtDate, fmtDateTime } from '@/lib/utils'
 
@@ -43,19 +43,17 @@ export default function Dashboard() {
   return (
     <div className="space-y-6">
       <Reveal>
-        <section className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="text-sm text-muted-foreground">{new Intl.DateTimeFormat('en-GB', { dateStyle: 'full' }).format(now)}</p>
-            <h1 className="mt-1 text-2xl font-semibold tracking-tight text-balance sm:text-[28px]">{greeting}, {profile.name}</h1>
-            <p className="mt-1.5 max-w-xl text-sm text-muted-foreground text-pretty">
-              {pendingCount > 0 ? `${pendingCount} change request${pendingCount === 1 ? ' is' : 's are'} waiting for your review.` : 'You are all caught up.'}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2.5">
-            <Button variant="secondary" onClick={() => navigate('/requests?status=pending')}><ClipboardCheck className="size-4" aria-hidden />Review requests</Button>
-            <Button onClick={() => navigate('/accounts?new=1')}><Plus className="size-4" aria-hidden />Add company</Button>
-          </div>
-        </section>
+        <PageHeader
+          eyebrow={new Intl.DateTimeFormat('en-GB', { dateStyle: 'full' }).format(now)}
+          title={`${greeting}, ${profile.name}`}
+          description={pendingCount > 0 ? `${pendingCount} change request${pendingCount === 1 ? ' is' : 's are'} waiting for your review.` : 'You are all caught up.'}
+          actions={
+            <>
+              <Button variant="secondary" onClick={() => navigate('/requests?status=pending')}><ClipboardCheck className="size-4" aria-hidden />Review requests</Button>
+              <Button onClick={() => navigate('/accounts?new=1')}><Plus className="size-4" aria-hidden />Add company</Button>
+            </>
+          }
+        />
       </Reveal>
 
       <section aria-label="Key figures" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

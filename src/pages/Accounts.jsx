@@ -60,7 +60,7 @@ export default function Accounts() {
 
   return (
     <>
-      <PageHeader title="B2B Accounts" description="Manage and control all company accounts on the Flux One platform."
+      <PageHeader className="mb-6" title="B2B Accounts" description="Manage and control all company accounts on the Flux One platform."
         actions={<Button onClick={() => setAdding(true)}><Plus className="size-4" aria-hidden />Add company</Button>} />
 
       <FilterBar>
