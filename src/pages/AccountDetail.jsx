@@ -128,7 +128,7 @@ export default function AccountDetail() {
         <div className="flex w-full flex-wrap gap-2 xl:w-auto">
           {!editing && tab === 'overview' && <Button variant="secondary" onClick={startEdit}><Pencil className="size-4" aria-hidden />Edit</Button>}
           {!company.passwordSet && <Button variant="secondary" onClick={() => setResendTarget(company)}><Send className="size-4" aria-hidden />Resend password link</Button>}
-          <Button variant={blocked ? 'success' : 'danger'} onClick={() => setBlockTarget(company)}>
+          <Button variant={blocked ? 'success' : 'block'} onClick={() => setBlockTarget(company)}>
             {blocked ? <><ShieldCheck className="size-4" aria-hidden />Unblock</> : <><Ban className="size-4" aria-hidden />Block</>}
           </Button>
         </div>

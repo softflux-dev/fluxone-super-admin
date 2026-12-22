@@ -3,7 +3,10 @@ import { cn } from '@/lib/utils'
 
 // Flat buttons. `danger` and `success` keep their names so callers stay readable,
 // but neither uses a status colour: danger is dark, success is the brand accent.
+export const blockButtonTone = 'border-red-200 bg-red-50 text-red-800 hover:bg-red-100 dark:border-red-800 dark:bg-red-950/60 dark:text-red-300 dark:hover:bg-red-950'
+
 const variants = {
+  block: blockButtonTone,
   primary: 'bg-primary text-white hover:bg-[#7a1f7b]',
   secondary: 'border-border bg-white text-foreground hover:bg-muted',
   soft: 'bg-muted text-foreground hover:bg-zinc-200',

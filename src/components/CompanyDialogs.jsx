@@ -115,7 +115,7 @@ export function BlockDialog({ company: target, onClose, onDone }) {
     <Dialog open={!!target} onClose={onClose} busy={busy} size="sm" title={blocking ? `Block ${company?.name}?` : `Restore ${company?.name}?`}
       footer={<>
         <Button variant="secondary" onClick={onClose} disabled={busy}>Cancel</Button>
-        <Button variant={blocking ? 'danger' : 'success'} loading={busy} onClick={confirm}>{blocking ? 'Block company' : 'Restore access'}</Button>
+        <Button variant={blocking ? 'block' : 'success'} loading={busy} onClick={confirm}>{blocking ? 'Block company' : 'Restore access'}</Button>
       </>}>
       <div className="space-y-4">
         <div className="flex items-start gap-3 rounded-xl bg-muted p-4 text-sm text-pretty">
