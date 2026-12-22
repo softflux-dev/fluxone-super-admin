@@ -1,3 +1,5 @@
+import { Button } from '@/components/ui/Button'
+import { Dialog } from '@/components/ui/Dialog'
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
@@ -118,6 +120,7 @@ export function Shell() {
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const [drawer, setDrawer] = useState(false)
+  const [confirmLogout, setConfirmLogout] = useState(false)
   const [theme, setTheme] = useState(() => localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light')
   const main = useRef(null)
   const first = useRef(true)
@@ -168,7 +171,7 @@ export function Shell() {
       <div id="app-wrap" className="flex min-h-dvh bg-card">
         <a href="#main" className="sr-only z-[80] rounded-xl bg-card px-4 py-2 text-sm font-semibold shadow-pop focus:not-sr-only focus:fixed focus:top-3 focus:left-3">Skip to content</a>
         <aside className="fixed inset-y-0 left-0 z-30 hidden w-[264px] overflow-y-auto border-r border-border bg-card lg:block print:hidden">
-          <DesktopSidebar theme={theme} onThemeChange={setTheme} onSignOut={signOut} />
+          <DesktopSidebar theme={theme} onThemeChange={setTheme} onSignOut={() => setConfirmLogout(true)} />
         </aside>
         <div className="flex min-w-0 flex-1 flex-col lg:ml-[264px] print:ml-0">
           <main id="main" ref={main} tabIndex={-1} className="flex-1 border-t border-border bg-background outline-none lg:rounded-tl-3xl lg:border-l print:rounded-none print:border-0">
@@ -194,11 +197,20 @@ export function Shell() {
                 <button ref={drawerClose} type="button" aria-label="Close navigation" onClick={() => setDrawer(false)} className={TOOL_BUTTON}><X className="size-5" aria-hidden /></button>
               </div>
               <DrawerNavigation onNavigate={() => setDrawer(false)} />
-              <SidebarAccount theme={theme} onThemeChange={setTheme} onSignOut={signOut} />
+              <SidebarAccount theme={theme} onThemeChange={setTheme} onSignOut={() => setConfirmLogout(true)} />
             </motion.aside>
           </div>
         )}
       </AnimatePresence>
+      <Dialog open={confirmLogout} onClose={() => setConfirmLogout(false)} size="sm"
+        title="Log out?" description="You’ll need to sign in again to access Super Admin."
+        footer={
+          <>
+            <Button variant="secondary" data-autofocus onClick={() => setConfirmLogout(false)}>Cancel</Button>
+            <Button onClick={signOut}>Log out</Button>
+          </>
+        }
+      />
       <Toasts />
     </>
   )
