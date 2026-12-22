@@ -4,18 +4,17 @@ import { Ban, Check, CheckCircle2, ChevronLeft, ChevronRight, CircleX, Clock, In
 import { cn, initials } from '@/lib/utils'
 import { useStore } from '@/store'
 
-// Brand-only status: good = soft purple, stopped = filled deep plum, waiting = plain outline.
+// Request states use distinct colors alongside their labels and icons.
 // Each one also carries its own icon and word, so nothing depends on colour.
-const OUT = 'border-primary/25 bg-accent text-accent-foreground'
-const DARK = 'border-plum bg-plum text-white'
-const SOFT = 'border-border bg-white text-muted-foreground'
+const POSITIVE = 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+const NEGATIVE = 'border-red-200 bg-red-50 text-red-800 dark:border-red-800 dark:bg-red-950/60 dark:text-red-300'
 const STATUS = {
-  Active: { cls: OUT, icon: CheckCircle2 },
-  Approved: { cls: OUT, icon: CheckCircle2 },
-  Blocked: { cls: DARK, icon: Ban },
-  Rejected: { cls: DARK, icon: CircleX },
-  Pending: { cls: SOFT, icon: Clock },
-  Cancelled: { cls: SOFT + ' text-muted-foreground', icon: Minus },
+  Active: { cls: POSITIVE, icon: CheckCircle2 },
+  Approved: { cls: POSITIVE, icon: CheckCircle2 },
+  Blocked: { cls: NEGATIVE, icon: Ban },
+  Rejected: { cls: NEGATIVE, icon: CircleX },
+  Pending: { cls: 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-200', icon: Clock },
+  Cancelled: { cls: 'border-slate-300 bg-slate-100 text-slate-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200', icon: Minus },
 }
 
 export function StatusBadge({ status, className }) {
@@ -75,38 +74,17 @@ export function Tabs({ id, tabs, value, onChange, className }) {
 export const panelProps = (id, value) => ({ role: 'tabpanel', id: `${id}-panel`, 'aria-labelledby': `${id}-tab-${value}` })
 
 /* Single-choice pill filter */
-export function Segmented({ id, label, options, value, onChange }) {
-  const onKey = (e) => {
-    const i = options.findIndex((o) => o.value === value)
-    const next = e.key === 'ArrowRight' ? options[(i + 1) % options.length] : e.key === 'ArrowLeft' ? options[(i - 1 + options.length) % options.length] : null
-    if (next) { e.preventDefault(); onChange(next.value); document.getElementById(`${id}-${next.value}`)?.focus() }
-  }
-  return (
-    <div role="radiogroup" aria-label={label} onKeyDown={onKey} className="inline-flex gap-1 rounded-xl bg-muted p-1">
-      {options.map((o) => {
-        const on = o.value === value
-        return (
-          <button key={o.value} id={`${id}-${o.value}`} role="radio" aria-checked={on} tabIndex={on ? 0 : -1} type="button" onClick={() => onChange(o.value)}
-            className={cn('relative h-9 rounded-lg px-3.5 text-[13px] font-semibold transition-colors duration-150', on ? 'text-foreground' : 'text-muted-foreground hover:text-foreground')}>
-            {on && <motion.span layoutId={`${id}-seg`} transition={{ type: 'spring', duration: 0.35, bounce: 0 }} className="absolute inset-0 rounded-lg bg-white shadow-card" />}
-            <span className="relative">{o.label}</span>
-          </button>
-        )
-      })}
-    </div>
-  )
-}
 
-export function Pagination({ page, perPage, total, onPage, onPerPage, sizes = [8, 20, 50] }) {
+export function TablePagination({ page, perPage, total, onPage, onPerPage, sizes = [8, 20, 50] }) {
   const pages = Math.max(1, Math.ceil(total / perPage))
-  if (total <= Math.min(perPage, sizes[0])) return null
-  const from = (page - 1) * perPage + 1, to = Math.min(total, page * perPage)
+  if (total === 0 && page === 1) return null
+  const from = Math.min(total, (page - 1) * perPage + 1), to = Math.min(total, page * perPage)
   const nav = 'grid size-10 place-items-center rounded-xl text-muted-foreground transition-[background-color,scale] duration-150 hover:bg-muted enabled:active:scale-[0.96] disabled:opacity-35'
   return (
-    <nav aria-label="Pagination" className="flex items-center justify-between gap-3 border-t border-border px-4 py-3 sm:px-6">
+    <nav aria-label="Pagination" className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-3 sm:px-5">
       <div className="flex items-center gap-3">
         <p className="tnum text-[13px] text-muted-foreground">Showing <b className="font-semibold text-foreground">{from}–{to}</b> of {total}</p>
-        {onPerPage && <><label htmlFor="page-size" className="sr-only">Rows per page</label><select id="page-size" value={perPage} onChange={(e) => onPerPage(Number(e.target.value))} className="h-9 rounded-lg bg-muted px-2 text-[13px] font-semibold outline-none focus-visible:outline-2 focus-visible:outline-primary">{sizes.map((n) => <option key={n} value={n}>{n} / page</option>)}</select></>}
+        {onPerPage && <><label htmlFor="page-size" className="sr-only">Rows per page</label><select id="page-size" value={perPage} onChange={(e) => onPerPage(Number(e.target.value))} className="h-9 rounded-lg border border-border bg-card px-2 text-[13px] font-semibold outline-none focus-visible:outline-2 focus-visible:outline-primary">{sizes.map((n) => <option key={n} value={n}>{n} / page</option>)}</select></>}
       </div>
       <div className="flex items-center gap-1">
         <button className={nav} disabled={page <= 1} onClick={() => onPage(page - 1)} aria-label="Previous page"><ChevronLeft className="size-4" aria-hidden /></button>
@@ -133,7 +111,7 @@ export function SkeletonRows({ rows = 6, cols = 5 }) {
     <tr key={r} aria-hidden>
       {Array.from({ length: cols }, (_, c) => (
         <td key={c} className="px-4 py-4 first:pl-6 last:pr-6">
-          <div className="h-4 rounded-md bg-[linear-gradient(90deg,#f4f4f5_30%,#fafafa_50%,#f4f4f5_70%)] bg-[length:200%_100%] motion-safe:animate-[shimmer_1.4s_linear_infinite]" style={{ width: `${55 + ((r * 7 + c * 13) % 40)}%` }} />
+          <div className="h-4 rounded-md bg-[linear-gradient(90deg,#f4f4f5_30%,#fafafa_50%,#f4f4f5_70%)] bg-[length:200%_100%] dark:bg-[linear-gradient(90deg,var(--color-muted)_30%,var(--color-border)_50%,var(--color-muted)_70%)] motion-safe:animate-[shimmer_1.4s_linear_infinite]" style={{ width: `${55 + ((r * 7 + c * 13) % 40)}%` }} />
         </td>
       ))}
     </tr>
@@ -156,19 +134,6 @@ export function CountUp({ value, className }) {
     return () => c.stop()
   }, [value, reduce])
   return <span className={cn('tnum', className)}>{n}</span>
-}
-
-export function DateRange({ from, to, onChange }) {
-  const cls = 'h-11 rounded-xl border border-transparent bg-white px-3 text-base sm:text-sm shadow-input outline-none transition-[box-shadow] duration-150 hover:shadow-[0_0_0_1px_#a1a1aa] focus-visible:shadow-[0_0_0_2px_#8e238f,0_0_0_5px_#8e238f26]'
-  return (
-    <div className="flex w-full items-center gap-2 lg:w-auto">
-      <label className="sr-only" htmlFor="dr-from">Created from</label>
-      <input id="dr-from" type="date" value={from} max={to || undefined} onChange={(e) => onChange({ from: e.target.value, to })} className={`min-w-0 flex-1 lg:flex-none ${cls}`} />
-      <span className="text-muted-foreground" aria-hidden>→</span>
-      <label className="sr-only" htmlFor="dr-to">Created to</label>
-      <input id="dr-to" type="date" value={to} min={from || undefined} onChange={(e) => onChange({ from, to: e.target.value })} className={`min-w-0 flex-1 lg:flex-none ${cls}`} />
-    </div>
-  )
 }
 
 const T_ICON = { success: Check, error: TriangleAlert, info: Info }

@@ -3,6 +3,16 @@ import { useCallback, useEffect, useState } from 'react'
 const BASE = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api').replace(/\/$/, '')
 const KEY = 'fx-sa-token'
 
+export function publicAssetUrl(value) {
+  if (!value) return null
+  try {
+    const url = new URL(value, new URL(BASE, window.location.origin))
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : null
+  } catch {
+    return null
+  }
+}
+
 export const tokenStore = {
   get: () => sessionStorage.getItem(KEY),
   set: (t) => sessionStorage.setItem(KEY, t),

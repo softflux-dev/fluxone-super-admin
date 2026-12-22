@@ -1,10 +1,12 @@
+import { CompanyAvatar } from '@/components/shared/CompanyAvatar'
+import { Table, TableCell, TableHead, TableRow } from '@/components/ui/table'
 import { useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowUpRight, Ban, Building2, CheckCircle2, ClipboardCheck, Clock, Plus, RefreshCw, TriangleAlert } from 'lucide-react'
 import { useStore, fieldLabel } from '@/store'
 import { useFetch } from '@/lib/api'
 import { Button } from '@/components/ui/Button'
-import { Avatar, CountUp, EmptyState, PageHeader, StatusBadge } from '@/components/ui/misc'
+import { CountUp, EmptyState, PageHeader, StatusBadge } from '@/components/ui/misc'
 import { Reveal } from '@/components/ui/Reveal'
 import { fmtDate, fmtDateTime } from '@/lib/utils'
 
@@ -73,22 +75,22 @@ export default function Dashboard() {
               <Link to="/accounts" className="rounded-lg px-2 py-1 text-[13px] font-semibold text-primary transition-colors hover:bg-muted">View all</Link>
             </div>
             <div className="relative overflow-x-auto overscroll-x-contain">
-              <table className="w-full min-w-[520px] text-sm">
-                <thead><tr className="bg-zinc-100 text-left text-xs font-semibold text-zinc-600">
-                  <th className="px-5 py-3 sm:pl-6">Company</th><th className="hidden px-4 py-3 md:table-cell">Admin email</th><th className="px-4 py-3">Created</th><th className="px-4 py-3">Status</th><th className="px-5 py-3 sm:pr-6"><span className="sr-only">Action</span></th>
+              <Table className="min-w-[520px]">
+                <thead><tr>
+                  <TableHead className="px-5 py-3 sm:pl-6">Company</TableHead><TableHead className="hidden px-4 py-3 md:table-cell">Admin email</TableHead><TableHead className="px-4 py-3">Created</TableHead><TableHead className="px-4 py-3">Status</TableHead><TableHead className="px-5 py-3 sm:pr-6"><span className="sr-only">Action</span></TableHead>
                 </tr></thead>
                 <tbody>
                   {recent.map((c) => (
-                    <tr key={c.id} className="border-t border-border transition-colors duration-150 hover:bg-muted/60">
-                      <td className="px-5 py-3 sm:pl-6"><div className="flex items-center gap-3"><Avatar name={c.name} size="sm" /><span><span className="block font-semibold">{c.name}</span><span className="block font-mono text-[11px] font-semibold tracking-wider text-accent-foreground">{c.ref}</span></span></div></td>
-                      <td className="hidden max-w-[220px] truncate px-4 py-3 text-muted-foreground md:table-cell" title={c.admin.email}>{c.admin.email}</td>
-                      <td className="tnum px-4 py-3 whitespace-nowrap text-muted-foreground">{fmtDate(c.createdAt)}</td>
-                      <td className="px-4 py-3"><StatusBadge status={cap(c.status)} /></td>
-                      <td className="px-5 py-3 text-right sm:pr-6"><Button variant="soft" size="sm" onClick={() => navigate(`/accounts/${c.id}`)} aria-label={`View ${c.name}`}>View</Button></td>
-                    </tr>
+                    <TableRow key={c.id}>
+                      <TableCell className="px-5 py-3 sm:pl-6"><div className="flex items-center gap-3"><CompanyAvatar name={c.name} src={c.logoUrl} fallbackSrc={c.admin?.image} /><span><span className="block font-semibold">{c.name}</span><span className="block font-mono text-[11px] font-semibold tracking-wider text-accent-foreground">{c.ref}</span></span></div></TableCell>
+                      <TableCell className="hidden max-w-[220px] truncate px-4 py-3 text-muted-foreground md:table-cell" title={c.admin.email}>{c.admin.email}</TableCell>
+                      <TableCell className="tnum px-4 py-3 whitespace-nowrap text-muted-foreground">{fmtDate(c.createdAt)}</TableCell>
+                      <TableCell className="px-4 py-3"><StatusBadge status={cap(c.status)} /></TableCell>
+                      <TableCell className="px-5 py-3 text-right sm:pr-6"><Button variant="soft" size="sm" onClick={() => navigate(`/accounts/${c.id}`)} aria-label={`View ${c.name}`}>View</Button></TableCell>
+                    </TableRow>
                   ))}
                 </tbody>
-              </table>
+              </Table>
             </div>
           </section>
         </Reveal>

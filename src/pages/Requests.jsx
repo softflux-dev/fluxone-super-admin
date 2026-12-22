@@ -1,3 +1,6 @@
+import { CompanyAvatar } from '@/components/shared/CompanyAvatar'
+import { filterControl, filterLabel } from '@/components/shared/DateRangeFields'
+import { DataCard, ResponsiveDataShell } from '@/components/shared/ResponsiveDataShell'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { motion } from 'motion/react'
@@ -6,14 +9,15 @@ import { useStore, fieldLabel } from '@/store'
 import { api, useDebounced, useFetch } from '@/lib/api'
 import { Button } from '@/components/ui/Button'
 import { Dialog } from '@/components/ui/Dialog'
-import { DataCard, FilterBar, RowActions, TableCard, stickyTd, stickyTh, td, th } from '@/components/ui/table'
-import { SearchInput } from '@/components/ui/SearchInput'
+import { Table, TableCard, TableCell, TableHead, TableRow } from '@/components/ui/table'
+import { RowActions } from '@/components/shared/RowActions'
+import { SearchStatusFilters } from '@/components/shared/SearchStatusFilters'
 import { TextAreaField } from '@/components/ui/fields'
-import { Avatar, DateRange, EmptyState, PageHeader, Pagination, Segmented, SkeletonRows, StatusBadge } from '@/components/ui/misc'
+import { EmptyState, PageHeader, SkeletonRows, StatusBadge, TablePagination } from '@/components/ui/misc'
 import { ErrorNote } from '@/components/CompanyDialogs'
 import { fmtDateTime } from '@/lib/utils'
 
-const PER_PAGE = 8
+const FIELDS = ['name', 'email', 'phone', 'designation', 'image']
 const STATUSES = ['all', 'pending', 'approved', 'rejected', 'cancelled']
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1)
 const refOf = (id) => `REQ-${id.slice(0, 6).toUpperCase()}`
@@ -29,7 +33,7 @@ function ViewDialog({ req, onClose, onApprove, onReject }) {
       </> : <Button variant="secondary" onClick={onClose}>Close</Button>}>
       <div className="space-y-5">
         <div className="flex flex-wrap items-center gap-3 rounded-xl bg-muted p-3.5">
-          <Avatar name={req.companyName} size="sm" />
+          <CompanyAvatar src={req.companyLogoUrl} fallbackSrc={req.adminImage} name={req.companyName} />
           <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{req.companyName}</p><p className="truncate text-xs text-muted-foreground">{req.adminName} · {req.adminEmail}</p></div>
           <StatusBadge status={cap(req.status)} />
         </div>
@@ -112,13 +116,23 @@ function RejectDialog({ req, onClose, onDone }) {
   )
 }
 
+function RequestFieldBadges({ fields }) {
+  return Object.keys(fields).map((key) => (
+    <span key={key} className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+      {fieldLabel(key)}
+    </span>
+  ))
+}
+
 export default function Requests() {
   const { requestsTick } = useStore()
   const [params, setParams] = useSearchParams()
   const [q, setQ] = useState('')
   const [status, setStatus] = useState(STATUSES.includes(params.get('status')) ? params.get('status') : 'all')
   const [range, setRange] = useState({ from: '', to: '' })
+  const [field, setField] = useState('')
   const [page, setPage] = useState(1)
+  const [perPage, setPerPage] = useState(8)
   const [viewing, setViewing] = useState(null)
   const [approving, setApproving] = useState(null)
   const [rejecting, setRejecting] = useState(null)
@@ -127,13 +141,14 @@ export default function Requests() {
   useEffect(() => { if (params.has('status')) setParams({}, { replace: true }) }, []) // eslint-disable-line
 
   const path = useMemo(() => {
-    const p = new URLSearchParams({ page, limit: PER_PAGE })
+    const p = new URLSearchParams({ page, limit: perPage })
     if (search) p.set('q', search)
     if (status !== 'all') p.set('status', status)
+    if (field) p.set('field', field)
     if (range.from) p.set('from', range.from)
     if (range.to) p.set('to', range.to)
     return `/super-admin/requests?${p}`
-  }, [search, status, range, page])
+  }, [search, status, field, range, page, perPage])
   const { data, error, loading, reload } = useFetch(path)
   // A live push (new, cancelled or decided request) refreshes the open list.
   useEffect(() => { if (requestsTick) reload() }, [requestsTick]) // eslint-disable-line
@@ -141,58 +156,95 @@ export default function Requests() {
   const items = data?.items || []
   const counts = data?.counts || { pending: 0, approved: 0, rejected: 0, cancelled: 0 }
   const countOf = (s) => (s === 'all' ? counts.pending + counts.approved + counts.rejected + counts.cancelled : counts[s])
-  const total = data?.pagination.total ?? 0
-  const filtered = search || status !== 'all' || range.from || range.to
+  const total = data?.pagination?.total ?? 0
+  const filtered = search || status !== 'all' || field || range.from || range.to
   const first = loading && !data
-  const reset = () => { setQ(''); setStatus('all'); setRange({ from: '', to: '' }); setPage(1) }
+  const reset = () => { setQ(''); setStatus('all'); setField(''); setRange({ from: '', to: '' }); setPage(1) }
   const onFilter = (set) => (v) => { set(v); setPage(1) }
+  const requestActions = (request) => ({
+    subject: refOf(request.id),
+    onView: () => setViewing(request),
+    onApprove: request.status === 'pending' ? () => setApproving(request) : undefined,
+    onReject: request.status === 'pending' ? () => setRejecting(request) : undefined,
+  })
 
   return (
     <>
       <PageHeader className="mb-6" title="Change Requests" description="Review profile update requests submitted by Company Admins. New requests appear here live." />
-      <FilterBar>
-        <SearchInput label="Search requests" value={q} onChange={onFilter(setQ)} placeholder="Search requests" />
-        <div className="max-w-full overflow-x-auto overscroll-x-contain">
-          <Segmented id="req-status" label="Filter by status" value={status} onChange={onFilter(setStatus)} options={STATUSES.map((s) => ({ value: s, label: `${cap(s)} · ${countOf(s)}` }))} />
-        </div>
-        <div className="lg:ml-auto"><DateRange {...range} onChange={onFilter(setRange)} /></div>
-        {filtered && <Button variant="ghost" size="sm" onClick={reset}><FilterX className="size-4" aria-hidden />Clear</Button>}
-      </FilterBar>
+      <SearchStatusFilters
+        searchLabel="Search requests"
+        q={q}
+        onSearchChange={onFilter(setQ)}
+        status={status}
+        onStatusChange={onFilter(setStatus)}
+        options={STATUSES.map((s) => ({ value: s, label: `${cap(s)} · ${countOf(s)}` }))}
+        range={range}
+        onDateChange={onFilter(setRange)}
+        onClear={filtered ? reset : undefined}
+      >
+        <label className={filterLabel}>
+          <span>Changed field</span>
+          <select className={filterControl} value={field} onChange={(event) => onFilter(setField)(event.target.value)}>
+            <option value="">All fields</option>
+            {FIELDS.map((key) => <option key={key} value={key}>{fieldLabel(key)}</option>)}
+          </select>
+        </label>
+      </SearchStatusFilters>
 
       {error && !data ? (
         <EmptyState icon={TriangleAlert} title="Could not load requests" body={error.message} action={<Button variant="secondary" onClick={reload}><RefreshCw className="size-4" aria-hidden />Try again</Button>} />
       ) : (
         <TableCard title="List of change requests" description="Profile update requests from Company Admins, newest first">
-          <div className="relative overflow-x-auto overscroll-x-contain">
-            <table className="w-full min-w-[600px] text-sm" aria-busy={loading}>
+          <ResponsiveDataShell mobile={first ? (
+            <div className="h-24 animate-pulse rounded-xl bg-muted" />
+          ) : items.map((request) => (
+            <DataCard key={request.id}>
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex min-w-0 items-start gap-2">
+                  <CompanyAvatar name={request.companyName} src={request.companyLogoUrl} fallbackSrc={request.adminImage} />
+                  <div className="min-w-0">
+                    <Link to={`/accounts/${request.companyId}`} className="block text-sm font-semibold break-words hover:text-primary">{request.companyName}</Link>
+                    <button type="button" onClick={() => setViewing(request)} className="mt-1 font-mono text-xs text-accent-foreground hover:underline">{refOf(request.id)}</button>
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-center gap-1">
+                  <StatusBadge status={cap(request.status)} />
+                </div>
+              </div>
+              <p className="mt-2 text-xs break-words text-muted-foreground">{request.adminEmail}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{fmtDateTime(request.submittedAt)}</p>
+              <div className="mt-2 flex flex-wrap gap-1"><RequestFieldBadges fields={request.fields} /></div>
+              <div className="mt-2 flex justify-end border-t border-border pt-2"><RowActions {...requestActions(request)} /></div>
+            </DataCard>
+          ))} desktop={
+            <Table className="min-w-[600px] text-sm" aria-busy={loading}>
               <thead><tr>
-                <th className={th}>Request</th><th className={th}>Company</th><th className={`${th} hidden xl:table-cell`}>Admin email</th>
-                <th className={`${th} hidden md:table-cell`}>Submitted</th><th className={`${th} hidden sm:table-cell`}>Fields</th><th className={th}>Status</th><th className={stickyTh}>Actions</th>
+                <TableHead>Request</TableHead><TableHead>Company</TableHead><TableHead className="hidden xl:table-cell">Admin email</TableHead>
+                <TableHead className="hidden md:table-cell">Submitted</TableHead><TableHead className="hidden sm:table-cell">Fields</TableHead><TableHead>Status</TableHead><TableHead sticky>Actions</TableHead>
               </tr></thead>
               {first ? <tbody><SkeletonRows rows={6} cols={5} /></tbody> : (
                 <motion.tbody animate={{ opacity: loading ? 0.55 : 1 }} transition={{ duration: 0.15 }}>
                   {items.map((r) => {
-                    const pending = r.status === 'pending'
                     return (
-                      <tr key={r.id} className="group border-t border-border/70 transition-colors duration-150 hover:bg-muted">
-                        <td className={td}><button type="button" onClick={() => setViewing(r)} className="tnum rounded-md font-mono text-[13px] font-semibold whitespace-nowrap transition-colors hover:text-primary hover:underline">{refOf(r.id)}</button></td>
-                        <td className={td}><Link to={`/accounts/${r.companyId}`} className="flex items-center gap-3 rounded-lg hover:text-primary"><Avatar name={r.companyName} size="sm" /><span className="font-semibold">{r.companyName}</span></Link></td>
-                        <td className={`${td} hidden max-w-[220px] truncate text-muted-foreground xl:table-cell`} title={r.adminEmail}>{r.adminEmail}</td>
-                        <td className={`${td} tnum hidden whitespace-nowrap text-muted-foreground md:table-cell`}>{fmtDateTime(r.submittedAt)}</td>
-                        <td className={`${td} hidden sm:table-cell`}><div className="flex flex-wrap gap-1">{Object.keys(r.fields).map((k) => <span key={k} className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium">{fieldLabel(k)}</span>)}</div></td>
-                        <td className={td}><StatusBadge status={cap(r.status)} /></td>
-                        <td className={stickyTd}><RowActions subject={refOf(r.id)} onView={() => setViewing(r)} onApprove={pending ? () => setApproving(r) : undefined} onReject={pending ? () => setRejecting(r) : undefined} /></td>
-                      </tr>
+                      <TableRow key={r.id}>
+                        <TableCell><button type="button" onClick={() => setViewing(r)} className="tnum rounded-md font-mono text-[13px] font-semibold whitespace-nowrap transition-colors hover:text-primary hover:underline">{refOf(r.id)}</button></TableCell>
+                        <TableCell><Link to={`/accounts/${r.companyId}`} className="flex items-center gap-3 rounded-lg hover:text-primary"><CompanyAvatar name={r.companyName} src={r.companyLogoUrl} fallbackSrc={r.adminImage} /><span className="font-semibold">{r.companyName}</span></Link></TableCell>
+                        <TableCell className="hidden max-w-[220px] truncate text-muted-foreground xl:table-cell" title={r.adminEmail}>{r.adminEmail}</TableCell>
+                        <TableCell className="tnum hidden whitespace-nowrap text-muted-foreground md:table-cell">{fmtDateTime(r.submittedAt)}</TableCell>
+                        <TableCell className="hidden sm:table-cell"><div className="flex flex-wrap gap-1"><RequestFieldBadges fields={r.fields} /></div></TableCell>
+                        <TableCell><StatusBadge status={cap(r.status)} /></TableCell>
+                        <TableCell sticky><RowActions {...requestActions(r)} /></TableCell>
+                      </TableRow>
                     )
                   })}
                 </motion.tbody>
               )}
-            </table>
-          </div>
+            </Table>
+          } />
           {!first && !items.length && (filtered
             ? <EmptyState icon={SearchX} title="No requests match your filters" body="Try a different search, status or date range." action={<Button variant="secondary" onClick={reset}><FilterX className="size-4" aria-hidden />Clear filters</Button>} />
             : <EmptyState icon={ClipboardCheck} title="No change requests yet" body="Requests from Company Admins will show up here." />)}
-          {!first && <Pagination page={page} perPage={PER_PAGE} total={total} onPage={setPage} />}
+          {data && <TablePagination page={page} perPage={perPage} total={total} onPage={setPage} onPerPage={onFilter(setPerPage)} />}
         </TableCard>
       )}
 

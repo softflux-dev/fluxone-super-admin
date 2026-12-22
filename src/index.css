@@ -84,6 +84,12 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+@layer base {
+  a[href], button:enabled, select:enabled, summary {
+    cursor: pointer;
+  }
+}
+
 :focus-visible {
   outline: 2px solid var(--color-ring);
   outline-offset: 2px;
