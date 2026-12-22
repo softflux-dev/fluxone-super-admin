@@ -1,9 +1,10 @@
+import { FieldShell } from '@/components/ui/fields'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { motion } from 'motion/react'
 import { ArrowLeft, Ban, Briefcase, Building2, CircleCheck, CircleX, Clock, Coins, History, Info, KeyRound, Mail, MapPin, Pencil, Phone, Plus, RefreshCw, Save, Send, ShieldCheck, TriangleAlert, Undo2, UserRound } from 'lucide-react'
 import { useStore } from '@/store'
-import { api, useFetch } from '@/lib/api'
+import { api, publicAssetUrl, useFetch } from '@/lib/api'
 import { Button } from '@/components/ui/Button'
 import { Avatar, EmptyState, SkeletonRows, StatusBadge, Tabs, panelProps } from '@/components/ui/misc'
 import { parsePhone } from '@/components/ui/fields'
@@ -63,6 +64,56 @@ function Timeline({ id }) {
   )
 }
 
+const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+
+function useImageDraft() {
+  const [file, setFile] = useState(null)
+  const [preview, setPreview] = useState(null)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (!file) {
+      setPreview(null)
+      return
+    }
+    const url = URL.createObjectURL(file)
+    setPreview(url)
+    return () => URL.revokeObjectURL(url)
+  }, [file])
+
+  function choose(event) {
+    const selected = event.target.files?.[0]
+    if (!selected) return
+    const message = !IMAGE_TYPES.includes(selected.type)
+      ? 'Choose a JPEG, PNG, or WebP image.'
+      : selected.size > 10 * 1024 * 1024 ? 'Choose an image no larger than 10 MB.' : ''
+    setError(message)
+    setFile(message ? null : selected)
+    if (message) event.target.value = ''
+  }
+
+  function reset() {
+    setFile(null)
+    setError('')
+  }
+
+  return { file, preview, error, choose, reset }
+}
+
+function CompanyImageField({ id, label, action, draft, busy, children }) {
+  return (
+    <FieldShell id={id} label={label} error={draft.error} hint="JPEG, PNG, or WebP up to 10 MB.">
+      <div className="flex flex-wrap items-center gap-3">
+        {children}
+        <input id={id} type="file" accept={IMAGE_TYPES.join(',')} onChange={draft.choose} disabled={busy}
+          aria-invalid={Boolean(draft.error)} aria-describedby={draft.error ? id + '-err' : id + '-hint'} className="peer sr-only" />
+        <label htmlFor={id} className="inline-flex h-9 cursor-pointer items-center rounded-lg border border-border bg-muted px-3 text-sm font-semibold hover:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-disabled:cursor-not-allowed peer-disabled:opacity-50">{action}</label>
+        {draft.file && <span className="max-w-full break-all text-xs text-muted-foreground">{draft.file.name}</span>}
+      </div>
+    </FieldShell>
+  )
+}
+
 export default function AccountDetail() {
   const { id } = useParams()
   const [params, setParams] = useSearchParams()
@@ -78,6 +129,7 @@ export default function AccountDetail() {
   const [serverError, setServerError] = useState('')
   const [busy, setBusy] = useState(false)
   const [v, setV] = useState(null)
+  const adminPhoto = useImageDraft()
   useEffect(() => { document.title = `${company?.name || 'Company'} · Flux One Super Admin` }, [company?.name])
   useEffect(() => { if (params.has('edit')) setParams({}, { replace: true }) }, []) // eslint-disable-line
   // Opened with ?edit=1 (row action): fill the form as soon as the company arrives.
@@ -95,16 +147,24 @@ export default function AccountDetail() {
   const emailChanged = v && current.adminEmail.trim().toLowerCase() !== v.adminEmail.trim().toLowerCase()
   const blocked = company.status === 'blocked'
   const startEdit = () => { setV(toForm(company)); setErrors({}); setServerError(''); setEditing(true) }
-  const cancel = () => { setV(null); setErrors({}); setServerError(''); setEditing(false) }
+  const cancel = () => { adminPhoto.reset(); setV(null); setErrors({}); setServerError(''); setEditing(false) }
 
   const save = async (e) => {
     e.preventDefault()
     const found = validate(v)
     setErrors(found)
     if (Object.keys(found).length) return focusFirst(found)
+    if (adminPhoto.error) return document.getElementById('company-admin-photo')?.focus()
     setBusy(true); setServerError('')
     try {
-      await api.patch(`/super-admin/companies/${company.id}`, toPayload(v))
+      let payload = toPayload(v)
+      if (adminPhoto.file) {
+        const form = new FormData()
+        for (const [key, value] of Object.entries(payload)) form.append(key, value ?? '')
+        form.append('adminImage', adminPhoto.file)
+        payload = form
+      }
+      await api.patch(`/super-admin/companies/${company.id}`, payload)
       toast('success', emailChanged ? 'Details updated. Company Admin signed out and both emails notified.' : 'Company details updated.')
       cancel(); setBusy(false); reload()
     } catch (err) {
@@ -120,7 +180,6 @@ export default function AccountDetail() {
       </Link>
 
       <header className="surface flex flex-wrap items-center gap-5 p-5 sm:p-6">
-        <Avatar name={company.name} size="lg" />
         <div className="min-w-0 flex-1 basis-60">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5"><h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl md:text-3xl">{company.name}</h1><StatusBadge status={blocked ? 'Blocked' : 'Active'} /></div>
           <p className="mt-1.5 text-sm text-muted-foreground"><span className="rounded-md bg-accent px-2 py-0.5 font-mono text-xs font-semibold tracking-wider text-accent-foreground">{company.ref}</span> · {company.industry} · {[company.city, company.country].filter(Boolean).join(', ')} · Created {fmtDate(company.createdAt)}</p>
@@ -144,7 +203,11 @@ export default function AccountDetail() {
         {tab === 'overview' && (editing && v ? (
           <motion.form initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22, ease: 'easeOut' }} onSubmit={save} noValidate className="space-y-6">
             <div id="edit-company-error" tabIndex={-1} className="outline-none"><ErrorNote>{serverError}</ErrorNote></div>
-            <div className="surface p-5 sm:p-6"><CompanyFields v={v} onChange={(n) => { setV(n); setErrors({}); setServerError('') }} errors={errors} current={current} disabled={busy} /></div>
+            <div className="surface space-y-5 p-5 sm:p-6">
+              <CompanyImageField id="company-admin-photo" label="Company admin photo" action="Choose photo" draft={adminPhoto} busy={busy}>
+                <Avatar name={a.name} src={adminPhoto.preview || publicAssetUrl(a.image)} className="size-14 rounded-full" />
+              </CompanyImageField>
+              <CompanyFields v={v} onChange={(n) => { setV(n); setErrors({}); setServerError('') }} errors={errors} current={current} disabled={busy} /></div>
             {emailChanged && (
               <p role="status" className="flex items-start gap-3 rounded-xl bg-muted p-4 text-[13px] ring-1 ring-zinc-300 text-pretty">
                 <Mail className="mt-0.5 size-4 shrink-0" aria-hidden />
@@ -170,7 +233,7 @@ export default function AccountDetail() {
               </dl>
             </section>
             <section className="surface p-5 sm:p-6" aria-labelledby="ad-h">
-              <div className="flex items-center gap-3"><Avatar name={a.name} src={a.image} size="sm" /><h2 id="ad-h" className="text-base font-semibold">Company admin</h2></div>
+              <div className="flex items-center gap-3"><Avatar name={a.name} src={publicAssetUrl(a.image)} size="sm" /><h2 id="ad-h" className="text-base font-semibold">Company admin</h2></div>
               <dl className="mt-2 divide-y divide-border/70">
                 <Info2 icon={UserRound} label="Admin ID"><span className="font-mono text-xs font-semibold tracking-wider">{a.ref || '—'}</span></Info2>
                 <Info2 icon={UserRound} label="Name">{a.name}</Info2>

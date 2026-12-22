@@ -63,7 +63,7 @@ export default function Dashboard() {
                 <tbody>
                   {recent.map((c) => (
                     <TableRow key={c.id}>
-                      <TableCell className="px-5 py-3 sm:pl-6"><div className="flex items-center gap-3"><CompanyAvatar name={c.name} src={c.logoUrl} fallbackSrc={c.admin?.image} /><span><span className="block font-semibold">{c.name}</span><span className="block font-mono text-[11px] font-semibold tracking-wider text-accent-foreground">{c.ref}</span></span></div></TableCell>
+                      <TableCell className="px-5 py-3 sm:pl-6"><div className="flex items-center gap-3"><CompanyAvatar name={c.name} fallbackSrc={c.admin?.image} /><span><span className="block font-semibold">{c.name}</span><span className="block font-mono text-[11px] font-semibold tracking-wider text-accent-foreground">{c.ref}</span></span></div></TableCell>
                       <TableCell className="hidden max-w-[220px] truncate px-4 py-3 text-muted-foreground md:table-cell" title={c.admin.email}>{c.admin.email}</TableCell>
                       <TableCell className="tnum px-4 py-3 whitespace-nowrap text-muted-foreground">{fmtDate(c.createdAt)}</TableCell>
                       <TableCell className="px-4 py-3"><StatusBadge status={cap(c.status)} /></TableCell>

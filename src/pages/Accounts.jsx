@@ -111,7 +111,7 @@ export default function Accounts() {
           {first ? <div className="h-24 animate-pulse rounded-xl bg-muted" /> : items.map((c) => (
             <DataCard key={c.id}>
               <div className="flex items-start gap-3">
-                <CompanyAvatar name={c.name} src={c.logoUrl} fallbackSrc={c.admin?.image} />
+                <CompanyAvatar name={c.name} fallbackSrc={c.admin?.image} />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0"><Link to={`/accounts/${c.id}`} className="block text-sm font-semibold break-words">{c.name}</Link><p className="mt-0.5 font-mono text-[11px] font-semibold tracking-wider text-accent-foreground">{c.ref}</p></div>
@@ -140,7 +140,7 @@ export default function Accounts() {
                   <TableRow key={c.id}>
                     <TableCell>
                       <div className="flex items-center gap-2.5">
-                        <CompanyAvatar name={c.name} src={c.logoUrl} fallbackSrc={c.admin?.image} />
+                        <CompanyAvatar name={c.name} fallbackSrc={c.admin?.image} />
                         <div className="min-w-0">
                           <Link to={`/accounts/${c.id}`} className="block truncate text-sm font-semibold transition-colors hover:text-primary">{c.name}</Link>
                           <span className="block font-mono text-[11px] font-semibold tracking-wider text-accent-foreground select-all">{c.ref}</span>

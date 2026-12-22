@@ -33,7 +33,7 @@ function ViewDialog({ req, onClose, onApprove, onReject }) {
       </> : <Button variant="secondary" onClick={onClose}>Close</Button>}>
       <div className="space-y-5">
         <div className="flex flex-wrap items-center gap-3 rounded-xl bg-muted p-3.5">
-          <CompanyAvatar src={req.companyLogoUrl} fallbackSrc={req.adminImage} name={req.companyName} />
+          <CompanyAvatar fallbackSrc={req.adminImage} name={req.companyName} />
           <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{req.companyName}</p><p className="truncate text-xs text-muted-foreground">{req.adminName} · {req.adminEmail}</p></div>
           <StatusBadge status={cap(req.status)} />
         </div>
@@ -201,7 +201,7 @@ export default function Requests() {
             <DataCard key={request.id}>
               <div className="flex items-start justify-between gap-2">
                 <div className="flex min-w-0 items-start gap-2">
-                  <CompanyAvatar name={request.companyName} src={request.companyLogoUrl} fallbackSrc={request.adminImage} />
+                  <CompanyAvatar name={request.companyName} fallbackSrc={request.adminImage} />
                   <div className="min-w-0">
                     <Link to={`/accounts/${request.companyId}`} className="block text-sm font-semibold break-words hover:text-primary">{request.companyName}</Link>
                     <button type="button" onClick={() => setViewing(request)} className="mt-1 font-mono text-xs text-accent-foreground hover:underline">{refOf(request.id)}</button>
@@ -228,7 +228,7 @@ export default function Requests() {
                     return (
                       <TableRow key={r.id}>
                         <TableCell><button type="button" onClick={() => setViewing(r)} className="tnum rounded-md font-mono text-[13px] font-semibold whitespace-nowrap transition-colors hover:text-primary hover:underline">{refOf(r.id)}</button></TableCell>
-                        <TableCell><Link to={`/accounts/${r.companyId}`} className="flex items-center gap-3 rounded-lg hover:text-primary"><CompanyAvatar name={r.companyName} src={r.companyLogoUrl} fallbackSrc={r.adminImage} /><span className="font-semibold">{r.companyName}</span></Link></TableCell>
+                        <TableCell><Link to={`/accounts/${r.companyId}`} className="flex items-center gap-3 rounded-lg hover:text-primary"><CompanyAvatar name={r.companyName} fallbackSrc={r.adminImage} /><span className="font-semibold">{r.companyName}</span></Link></TableCell>
                         <TableCell className="hidden max-w-[220px] truncate text-muted-foreground xl:table-cell" title={r.adminEmail}>{r.adminEmail}</TableCell>
                         <TableCell className="tnum hidden whitespace-nowrap text-muted-foreground md:table-cell">{fmtDateTime(r.submittedAt)}</TableCell>
                         <TableCell className="hidden sm:table-cell"><div className="flex flex-wrap gap-1"><RequestFieldBadges fields={r.fields} /></div></TableCell>
