@@ -30,7 +30,7 @@ async function request(method, path, body) {
   try {
     res = await fetch(`${BASE}${path}`, {
       method,
-      headers: { ...(body && !multipart ? { 'content-type': 'application/json' } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}) },
+      headers: { 'X-Record-Ids': 'issued', ...(body && !multipart ? { 'content-type': 'application/json' } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}) },
       body: multipart ? body : body ? JSON.stringify(body) : undefined,
     })
   } catch {
@@ -61,7 +61,7 @@ export function useFetch(path) {
     let live = true
     setState((s) => ({ ...s, loading: true, error: null }))
     api.get(path).then(
-      (data) => live && setState({ data, error: null, loading: false }),
+      (data) => live && setState({ data, dataPath: path, error: null, loading: false }),
       (error) => live && setState((s) => ({ ...s, error, loading: false })),
     )
     return () => { live = false }

@@ -20,13 +20,13 @@ import { fmtDateTime } from '@/lib/utils'
 const FIELDS = ['name', 'email', 'phone', 'designation', 'image']
 const STATUSES = ['all', 'pending', 'approved', 'rejected', 'cancelled']
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1)
-const refOf = (id) => `REQ-${id.slice(0, 6).toUpperCase()}`
+const refOf = ({ id, ref }) => [id, ref].find((value) => /^[A-Z]{3}-[A-Z]{3}-\d{5}$/.test(value)) || '—'
 
 function ViewDialog({ req, onClose, onApprove, onReject }) {
   if (!req) return <Dialog open={false} onClose={onClose} title="" />
   const pending = req.status === 'pending'
   return (
-    <Dialog open onClose={onClose} size="md" title={`Request ${refOf(req.id)}`} description={`Submitted ${fmtDateTime(req.submittedAt)}`}
+    <Dialog open onClose={onClose} size="md" title={`Request ${refOf(req)}`} description={`Submitted ${fmtDateTime(req.submittedAt)}`}
       footer={pending ? <>
         <Button variant="danger" onClick={onReject}><X className="size-4" aria-hidden />Reject</Button>
         <Button variant="success" onClick={onApprove}><Check className="size-4" aria-hidden />Approve</Button>
@@ -83,7 +83,7 @@ function ApproveDialog({ req, onClose, onDone }) {
     catch { setError('Unable to approve request. Please try again.'); setBusy(false) }
   }
   return (
-    <Dialog open={!!req} onClose={onClose} busy={busy} size="sm" title="Approve this request?" description={req ? `${refOf(req.id)} · ${req.companyName}` : ''}
+    <Dialog open={!!req} onClose={onClose} busy={busy} size="sm" title="Approve this request?" description={req ? `${refOf(req)} · ${req.companyName}` : ''}
       footer={<><Button variant="secondary" onClick={onClose} disabled={busy}>Cancel</Button><Button variant="success" loading={busy} onClick={confirm}>Approve request</Button></>}>
       <p className="text-sm text-muted-foreground text-pretty">{req?.fields.email
         ? 'The new details are applied now. Because the login email changes, the Company Admin is signed out of every device and both addresses are emailed.'
@@ -108,7 +108,7 @@ function RejectDialog({ req, onClose, onDone }) {
     catch (e) { setError(e.message); setBusy(false) }
   }
   return (
-    <Dialog open={!!req} onClose={onClose} busy={busy} size="sm" title="Reject this request?" description={req ? `${refOf(req.id)} · ${req.companyName}` : ''}
+    <Dialog open={!!req} onClose={onClose} busy={busy} size="sm" title="Reject this request?" description={req ? `${refOf(req)} · ${req.companyName}` : ''}
       footer={<><Button variant="secondary" onClick={onClose} disabled={busy}>Cancel</Button><Button variant="danger" loading={busy} onClick={confirm}>Reject request</Button></>}>
       <TextAreaField data-autofocus label="Reason" required value={reason} max={300} error={error} placeholder="Explain why this request can’t be approved"
         onChange={(e) => { setReason(e.target.value); setError('') }} />
@@ -162,7 +162,7 @@ export default function Requests() {
   const reset = () => { setQ(''); setStatus('all'); setField(''); setRange({ from: '', to: '' }); setPage(1) }
   const onFilter = (set) => (v) => { set(v); setPage(1) }
   const requestActions = (request) => ({
-    subject: refOf(request.id),
+    subject: refOf(request),
     onView: () => setViewing(request),
     onApprove: request.status === 'pending' ? () => setApproving(request) : undefined,
     onReject: request.status === 'pending' ? () => setRejecting(request) : undefined,
@@ -204,7 +204,7 @@ export default function Requests() {
                   <CompanyAvatar name={request.companyName} fallbackSrc={request.adminImage} />
                   <div className="min-w-0">
                     <Link to={`/accounts/${request.companyId}`} className="block text-sm font-semibold break-words hover:text-primary">{request.companyName}</Link>
-                    <button type="button" onClick={() => setViewing(request)} className="mt-1 font-mono text-xs text-accent-foreground hover:underline">{refOf(request.id)}</button>
+                    <button type="button" onClick={() => setViewing(request)} className="mt-1 font-mono text-xs text-accent-foreground hover:underline">{refOf(request)}</button>
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
@@ -227,8 +227,8 @@ export default function Requests() {
                   {items.map((r) => {
                     return (
                       <TableRow key={r.id}>
-                        <TableCell><button type="button" onClick={() => setViewing(r)} className="tnum rounded-md font-mono text-[13px] font-semibold whitespace-nowrap transition-colors hover:text-primary hover:underline">{refOf(r.id)}</button></TableCell>
-                        <TableCell><Link to={`/accounts/${r.companyId}`} className="flex items-center gap-3 rounded-lg hover:text-primary"><CompanyAvatar name={r.companyName} fallbackSrc={r.adminImage} /><span className="font-semibold">{r.companyName}</span></Link></TableCell>
+                        <TableCell><button type="button" onClick={() => setViewing(r)} className="tnum rounded-md font-mono text-[13px] font-semibold whitespace-nowrap transition-colors hover:text-primary hover:underline">{refOf(r)}</button></TableCell>
+                        <TableCell><Link to={`/accounts/${r.companyRef || r.companyId}`} className="flex items-center gap-3 rounded-lg hover:text-primary"><CompanyAvatar name={r.companyName} fallbackSrc={r.adminImage} /><span className="font-semibold">{r.companyName}</span></Link></TableCell>
                         <TableCell className="hidden max-w-[220px] truncate text-muted-foreground xl:table-cell" title={r.adminEmail}>{r.adminEmail}</TableCell>
                         <TableCell className="tnum hidden whitespace-nowrap text-muted-foreground md:table-cell">{fmtDateTime(r.submittedAt)}</TableCell>
                         <TableCell className="hidden sm:table-cell"><div className="flex flex-wrap gap-1"><RequestFieldBadges fields={r.fields} /></div></TableCell>

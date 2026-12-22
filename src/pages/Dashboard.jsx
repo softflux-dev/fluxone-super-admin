@@ -67,7 +67,7 @@ export default function Dashboard() {
                       <TableCell className="hidden max-w-[220px] truncate px-4 py-3 text-muted-foreground md:table-cell" title={c.admin.email}>{c.admin.email}</TableCell>
                       <TableCell className="tnum px-4 py-3 whitespace-nowrap text-muted-foreground">{fmtDate(c.createdAt)}</TableCell>
                       <TableCell className="px-4 py-3"><StatusBadge status={cap(c.status)} /></TableCell>
-                      <TableCell className="px-5 py-3 text-right sm:pr-6"><Button variant="soft" size="sm" onClick={() => navigate(`/accounts/${c.id}`)} aria-label={`View ${c.name}`}>View</Button></TableCell>
+                      <TableCell className="px-5 py-3 text-right sm:pr-6"><Button variant="soft" size="sm" onClick={() => navigate(`/accounts/${c.ref || c.id}`)} aria-label={`View ${c.name}`}>View</Button></TableCell>
                     </TableRow>
                   ))}
                 </tbody>
