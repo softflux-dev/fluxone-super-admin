@@ -1,8 +1,9 @@
 import { FieldShell } from '@/components/ui/fields'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { SubscriptionTab } from '@/components/PlanSection'
 import { motion } from 'motion/react'
-import { ArrowLeft, Ban, Briefcase, Building2, CircleCheck, CircleX, Clock, Coins, History, Info, KeyRound, Mail, MapPin, Pencil, Phone, Plus, RefreshCw, Save, Send, ShieldCheck, TriangleAlert, Undo2, UserRound } from 'lucide-react'
+import { ArrowLeft, Ban, Briefcase, Building2, CircleCheck, CircleX, Clock, Coins, History, Info, KeyRound, Layers, Mail, MapPin, Pencil, Phone, Plus, RefreshCw, Save, Send, ShieldCheck, TriangleAlert, Undo2, UserRound } from 'lucide-react'
 import { useStore } from '@/store'
 import { api, publicAssetUrl, useFetch } from '@/lib/api'
 import { Button } from '@/components/ui/Button'
@@ -122,7 +123,10 @@ export default function AccountDetail() {
   const companyPath = `/super-admin/companies/${id}`
   const { data: company, dataPath, error, reload } = useFetch(companyPath)
 
-  const [tab, setTab] = useState('overview')
+  const [tab, setTab] = useState(() => (params.get('custom') === '1' ? 'subscription' : 'overview'))
+  // Opened from the row menu with ?custom=1: open the custom tier chooser once, then drop the flag from the URL.
+  const [chooseCustom, setChooseCustom] = useState(() => params.get('custom') === '1')
+  useEffect(() => { if (params.get('custom')) { const p = new URLSearchParams(params); p.delete('custom'); setParams(p, { replace: true }) } }, [params, setParams])
   const [editing, setEditing] = useState(params.get('edit') === '1')
   const [blockTarget, setBlockTarget] = useState(null)
   const [resendTarget, setResendTarget] = useState(null)
@@ -203,7 +207,7 @@ export default function AccountDetail() {
         <p role="status" className="flex items-start gap-3 rounded-xl bg-muted p-4 text-sm"><Ban className="mt-0.5 size-4 shrink-0" aria-hidden /><span><b>Blocked.</b> {company.blockedReason}</span></p>
       )}
 
-      <Tabs id="detail" value={tab} onChange={setTab} tabs={[{ key: 'overview', label: 'Overview', icon: Building2 }, { key: 'history', label: 'History', icon: History }]} />
+      <Tabs id="detail" value={tab} onChange={setTab} tabs={[{ key: 'overview', label: 'Overview', icon: Building2 }, { key: 'subscription', label: 'Subscription', icon: Layers }, { key: 'history', label: 'History', icon: History }]} />
 
       <div {...panelProps('detail', tab)}>
         {tab === 'overview' && (editing && v ? (
@@ -253,6 +257,7 @@ export default function AccountDetail() {
             </section>
           </div>
         ))}
+        {tab === 'subscription' && <SubscriptionTab company={company} chooseOnOpen={chooseCustom} onChooseOpened={() => setChooseCustom(false)} />}
         {tab === 'history' && <section className="surface p-5 sm:p-6" aria-label="Company history"><Timeline id={id} /></section>}
       </div>
 

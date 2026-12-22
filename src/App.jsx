@@ -9,6 +9,8 @@ import Accounts from '@/pages/Accounts'
 import AccountDetail from '@/pages/AccountDetail'
 import Requests from '@/pages/Requests'
 import SettingsPage from '@/pages/Settings'
+import SubscriptionsPage from '@/pages/Subscriptions'
+import InvoicesPage from '@/pages/Invoices'
 
 function Guard({ children }) {
   const { authed, booting } = useStore()
@@ -29,6 +31,8 @@ export default function App() {
               <Route path="accounts" element={<Accounts />} />
               <Route path="accounts/:id" element={<AccountDetail />} />
               <Route path="requests" element={<Requests />} />
+              <Route path="subscriptions" element={<SubscriptionsPage />} />
+              <Route path="invoices" element={<InvoicesPage />} />
               <Route path="settings" element={<SettingsPage />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Route>

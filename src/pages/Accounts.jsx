@@ -13,6 +13,7 @@ import { SearchStatusFilters } from '@/components/shared/SearchStatusFilters'
 import { parsePhone } from '@/components/ui/fields'
 import { EmptyState, PageHeader, SkeletonRows, StatusBadge, TablePagination } from '@/components/ui/misc'
 import { Table, TableCard, TableCell, TableHead, TableRow } from '@/components/ui/table'
+import { CompanyPlanChip } from '@/components/PlanSection'
 import { AddCompanyDialog, BlockDialog, ResendLinkDialog } from '@/components/CompanyDialogs'
 import { fmtDate } from '@/lib/utils'
 
@@ -62,6 +63,7 @@ export default function Accounts() {
   const actions = (c) => ({
     subject: c.name,
     onView: () => open(c),
+    extra: [{ label: 'Create custom tier', onSelect: () => navigate(`/accounts/${c.id}?custom=1`) }],
     onEdit: () => navigate(`${companyPath(c)}?edit=1`),
     onResend: c.passwordSet ? undefined : () => setResendTarget(c),
     onBlock: c.status === 'active' ? () => setBlockTarget(c) : undefined,
@@ -121,6 +123,7 @@ export default function Accounts() {
                   <p className="mt-1.5 flex items-start gap-1 text-xs text-muted-foreground"><MapPin className="mt-0.5 size-3 shrink-0" aria-hidden />{where(c)}</p>
                   <p className="ml-4 text-xs text-muted-foreground">Created {fmtDate(c.createdAt)}</p>
                   {c.industry && <p className="mt-1 text-xs text-muted-foreground">Industry: {c.industry}</p>}
+                  <div className="mt-1.5"><CompanyPlanChip companyId={c.id} /></div>
                   <p className="mt-1 truncate text-xs text-muted-foreground">{c.admin.name} · {c.admin.email}</p>
                   {c.admin.ref && <p className="mt-0.5 font-mono text-[11px] font-semibold tracking-wider text-accent-foreground">{c.admin.ref}</p>}
                 </div>
@@ -133,7 +136,7 @@ export default function Accounts() {
             <thead><tr>
               <TableHead className="min-w-[11rem]">Company</TableHead><TableHead className="min-w-[9rem]">Location</TableHead>
               <TableHead>Industry</TableHead>
-              <TableHead className="min-w-[12rem]">Company admin</TableHead><TableHead className="hidden xl:table-cell">Currency</TableHead><TableHead>Status</TableHead><TableHead sticky>Actions</TableHead>
+              <TableHead className="min-w-[12rem]">Company admin</TableHead><TableHead className="hidden xl:table-cell">Currency</TableHead><TableHead>Plan</TableHead><TableHead>Status</TableHead><TableHead sticky>Actions</TableHead>
             </tr></thead>
             {first ? <tbody><SkeletonRows rows={6} cols={7} /></tbody> : (
               <motion.tbody key={path} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.18 }}>
@@ -164,6 +167,7 @@ export default function Accounts() {
                       {!c.passwordSet && <span className="mt-1 inline-block rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-semibold">Awaiting password</span>}
                     </TableCell>
                     <TableCell className="hidden xl:table-cell"><span className="inline-flex rounded-lg bg-muted px-2 py-1 text-xs font-semibold">{c.currency}</span></TableCell>
+                    <TableCell><CompanyPlanChip companyId={c.id} /></TableCell>
                     <TableCell><StatusBadge status={cap(c.status)} /></TableCell>
                     <TableCell sticky><RowActions {...actions(c)} /></TableCell>
                   </TableRow>

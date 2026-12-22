@@ -1,0 +1,226 @@
+import { useEffect, useState } from 'react'
+import { AlertTriangle, Layers, Plus, Repeat } from 'lucide-react'
+import { Button } from '@/components/ui/Button'
+import { Dialog } from '@/components/ui/Dialog'
+import { SelectField } from '@/components/ui/fields'
+import { EmptyState } from '@/components/ui/misc'
+import { TierDialog } from '@/components/subscriptions/TierDialog'
+import { EnterpriseLicenseDialog } from '@/components/subscriptions/EnterpriseLicenseDialog'
+import { useBilling, billing, planFor } from '@/lib/billingStore'
+import { useStore } from '@/store'
+import {
+  BILLING_TODAY, LIMIT_FIELDS, activeStandardTiers, formatMoney, overLimitWarnings, planUsageRows, storedLimitText,
+} from '@/lib/subscriptions'
+import { cn, fmtDate } from '@/lib/utils'
+
+const day = (iso) => fmtDate(`${iso}T12:00:00`)
+const priceText = (p) => (p.price === 0 ? 'Free' : `${formatMoney(p.price, p.currency)} / ${p.billingCycle}`)
+
+// Plan type badge (text, so it never depends on colour).
+export function PlanChip({ plan }) {
+  if (!plan) return <span className="text-xs text-muted-foreground">Not assigned</span>
+  const custom = plan.type !== 'Standard'
+  return (
+    <span className="inline-flex max-w-full flex-wrap items-center gap-1.5">
+      <span className="truncate text-sm font-semibold">{plan.name}</span>
+      {custom && <span className="rounded-md bg-accent px-1.5 py-0.5 text-[11px] font-bold text-accent-foreground">{plan.type === 'Enterprise License' ? 'Enterprise' : 'Custom'}</span>}
+    </span>
+  )
+}
+
+// Bar tones: a light tint below 80%, full plum at 80–99%, dark plum at 100%. The words say it too.
+function UsageBar({ used, limit }) {
+  const pct = limit === 0 ? (used > 0 ? 100 : 0) : Math.min(100, Math.round((used / limit) * 100))
+  const word = pct >= 100 ? 'At limit' : pct >= 80 ? 'Near limit' : null
+  const fill = pct >= 100 ? 'bg-plum' : pct >= 80 ? 'bg-primary' : 'bg-primary/40'
+  return (
+    <div className="flex items-center gap-3">
+      <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuemin={0} aria-valuemax={limit} aria-valuenow={used}>
+        <div className={cn('h-full rounded-full transition-[width] duration-300', fill)} style={{ width: `${pct}%` }} />
+      </div>
+      <span className="tnum w-28 text-right text-xs font-semibold">{used} / {limit}{word && <span className="block text-[10px] font-bold text-muted-foreground">{word}</span>}</span>
+    </div>
+  )
+}
+
+function ChangePlanDialog({ company, state, onClose }) {
+  const plan = planFor(state, company.id)
+  const options = [
+    ...activeStandardTiers(state.tiers),
+    ...state.tiers.filter((t) => t.kind === 'custom' && t.companyId === company.id && t.status === 'active'),
+  ]
+  const [tierId, setTierId] = useState('')
+  const [error, setError] = useState('')
+  const next = options.find((t) => t.id === tierId)
+  // Spec: a plan change takes effect from the next billing cycle. A company with no plan starts now.
+  const effective = plan?.nextBillingDate ?? BILLING_TODAY
+  const warnings = next && plan ? overLimitWarnings(plan.usage, next.limits) : []
+  const submit = async (e) => {
+    e.preventDefault()
+    if (!next) return setError('Choose the new plan.')
+    const err = await billing.assignPlan(company.id, next.id)
+    if (err) return setError(err)
+    onClose(next, effective)
+  }
+  return (
+    <Dialog open onClose={() => onClose()} size="md" title="Change plan"
+      description={plan ? 'The change takes effect from the next billing cycle. Nothing is removed.' : 'No plan is assigned yet. This plan starts now.'}
+      footer={<>
+        <Button variant="secondary" onClick={() => onClose()}>Cancel</Button>
+        <Button type="submit" form="change-plan-form" disabled={!next}>Confirm change</Button>
+      </>}>
+      <form id="change-plan-form" onSubmit={submit} noValidate className="space-y-5">
+        <SelectField label="New plan" required value={tierId} onChange={(e) => { setTierId(e.target.value); setError('') }} error={error}>
+          <option value="">Choose a plan</option>
+          {options.map((t) => <option key={t.id} value={t.id}>{t.name}{t.kind === 'custom' ? ' (custom)' : ''}</option>)}
+        </SelectField>
+
+        {next && (
+          <div className="space-y-4">
+            <dl className="grid gap-3 rounded-xl border border-border p-4 text-sm sm:grid-cols-2">
+              <div><dt className="text-xs text-muted-foreground">Price</dt><dd className="font-semibold">{next.price === 0 ? 'Free' : `${formatMoney(next.price, state.settings.billingCurrency)} / ${next.billingCycle}`}</dd></div>
+              <div><dt className="text-xs text-muted-foreground">Takes effect</dt><dd className="font-semibold">{day(effective)}</dd></div>
+            </dl>
+            <ul className="grid gap-1.5 text-sm sm:grid-cols-2">
+              {LIMIT_FIELDS.filter((f) => next.limits[f.key]).map((f) => (
+                <li key={f.key} className="flex justify-between gap-3"><span className="text-muted-foreground">{f.label}</span><span className="tnum font-semibold">{storedLimitText(next.limits[f.key])}</span></li>
+              ))}
+            </ul>
+            {warnings.length > 0 && (
+              <div role="status" className="flex items-start gap-2.5 rounded-xl border border-plum bg-accent p-3.5 text-[13px]">
+                <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+                <div>
+                  <p className="font-semibold">Current usage is above the new limits</p>
+                  <ul className="mt-1 list-disc pl-4">{warnings.map((w) => <li key={w}>{w}</li>)}</ul>
+                  <p className="mt-1.5 text-muted-foreground">The company is told and given time to reduce. Nothing is deleted.</p>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </form>
+    </Dialog>
+  )
+}
+
+// The Subscription tab on a B2B account: current plan, usage, change plan, custom tier, history.
+export function SubscriptionTab({ company, chooseOnOpen = false, onChooseOpened }) {
+  const state = useBilling()
+  const plan = planFor(state, company.id)
+  const pendingTier = plan?.pending ? state.tiers.find((t) => t.id === plan.pending.tierId) : null
+  const [changing, setChanging] = useState(false)
+  const [choosing, setChoosing] = useState(chooseOnOpen)
+  useEffect(() => { if (chooseOnOpen) onChooseOpened?.() }, [chooseOnOpen, onChooseOpened])
+  const [customizing, setCustomizing] = useState(false)
+  const [enterprise, setEnterprise] = useState(false)
+  const [notice, setNotice] = useState('')
+  const { toast } = useStore()
+
+  return (
+    <div className="space-y-6">
+      {notice && <p role="status" className="rounded-xl bg-muted p-3.5 text-sm">{notice}</p>}
+
+      <section className="surface p-5 sm:p-6" aria-labelledby="plan-h">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="plan-h" className="flex items-center gap-2 text-base font-semibold"><Layers className="size-4" aria-hidden />Current plan</h2>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" size="sm" onClick={() => setChoosing(true)}><Plus className="size-4" aria-hidden />Create custom tier</Button>
+            <Button size="sm" onClick={() => setChanging(true)}><Repeat className="size-4" aria-hidden />{plan ? 'Change plan' : 'Assign plan'}</Button>
+          </div>
+        </div>
+
+        {plan ? (
+          <>
+            <dl className="mt-4 grid gap-4 sm:grid-cols-4">
+              <div><dt className="text-xs text-muted-foreground">Plan</dt><dd className="mt-1"><PlanChip plan={plan} /></dd></div>
+              <div><dt className="text-xs text-muted-foreground">Price</dt><dd className="mt-1 text-sm font-semibold tnum">{priceText(plan)}</dd></div>
+              <div><dt className="text-xs text-muted-foreground">Started</dt><dd className="mt-1 text-sm font-semibold">{day(plan.startedAt)}</dd></div>
+              <div><dt className="text-xs text-muted-foreground">Next billing date</dt><dd className="mt-1 text-sm font-semibold">{plan.nextBillingDate ? day(plan.nextBillingDate) : '—'}</dd></div>
+            </dl>
+            {pendingTier && (
+              <p role="status" className="mt-4 rounded-xl bg-muted p-3 text-sm">
+                Scheduled: {pendingTier.name} from {day(plan.pending.effectiveOn)}.
+              </p>
+            )}
+          </>
+        ) : (
+          <EmptyState icon={Layers} title="No plan assigned" body="Assign a plan to set this company's limits." />
+        )}
+      </section>
+
+      {plan && (
+        <section className="surface p-5 sm:p-6" aria-labelledby="usage-h">
+          <h2 id="usage-h" className="text-base font-semibold">Usage</h2>
+          <p className="mt-0.5 text-[13px] text-muted-foreground">Counted from the company's records.</p>
+          <div className="mt-4 space-y-4">
+            {planUsageRows(plan).map((row) => (
+              <div key={row.key}>
+                <p className="mb-1.5 text-sm font-medium">{row.label}</p>
+                {row.limit.unlimited ? <p className="text-xs text-muted-foreground">{row.used} used · Unlimited</p> : <UsageBar used={row.used} limit={Number(row.limit.value)} />}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {plan?.history?.length > 0 && (
+        <section className="surface p-5 sm:p-6" aria-labelledby="hist-h">
+          <h2 id="hist-h" className="text-base font-semibold">Plan history</h2>
+          <ol className="mt-3 divide-y divide-border/70 text-sm">
+            {plan.history.map((h, i) => (
+              <li key={i} className="flex flex-wrap justify-between gap-2 py-2.5">
+                <span><b className="font-semibold">{h.from}</b> → <b className="font-semibold">{h.to}</b></span>
+                <span className="text-xs text-muted-foreground">{h.at} · {h.by} · effective {h.effectiveOn}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      {changing && (
+        <ChangePlanDialog company={company} state={state}
+          onClose={(tier, effective) => {
+            setChanging(false)
+            if (tier) setNotice(`${tier.name} ${effective === BILLING_TODAY ? 'is active now' : `takes effect on ${day(effective)}`}. The Company Admin is emailed.`)
+          }} />
+      )}
+      {choosing && (
+        <Dialog open onClose={() => setChoosing(false)} title="Create custom tier" description={`Choose the kind of tier for ${company.name}.`}>
+          <div className="grid gap-3">
+            <button type="button" onClick={() => { setChoosing(false); setCustomizing(true) }} className="rounded-xl border border-border p-4 text-left transition-colors hover:bg-muted">
+              <span className="block text-sm font-semibold">Custom Limits</span>
+              <span className="mt-1 block text-[13px] text-muted-foreground">Starts from the current plan with its own limits and price. Only this company can use it.</span>
+            </button>
+            <button type="button" onClick={() => { setChoosing(false); setEnterprise(true) }} className="rounded-xl border border-border p-4 text-left transition-colors hover:bg-muted">
+              <span className="block text-sm font-semibold">Enterprise White-Label License</span>
+              <span className="mt-1 block text-[13px] text-muted-foreground">A one-time license with its own product name, domain and provisioning status.</span>
+            </button>
+          </div>
+        </Dialog>
+      )}
+      {enterprise && (
+        <EnterpriseLicenseDialog open company={company} onClose={() => setEnterprise(false)}
+          onCreated={(name) => setNotice(`${name} is assigned now. The Company Admin is emailed.`)} />
+      )}
+      {customizing && (
+        <TierDialog open onClose={() => setCustomizing(false)} custom tiers={state.tiers} companyCount={0}
+          title={`Create custom tier for ${company.name}`}
+          description="Starts from the current plan. Only this company can use it. It is assigned now."
+          initial={plan ? { name: `${company.name} Custom`, description: '', price: plan.price, billingCycle: plan.billingCycle, limits: plan.limits } : { name: `${company.name} Custom`, description: '', price: 0, billingCycle: null, limits: null }}
+          onSave={async ({ assignNow, ...payload }) => {
+            const err = await billing.createCustomTier(company.id, payload, assignNow)
+            if (err) return toast('error', err)
+            setCustomizing(false)
+            setNotice(assignNow ? `${payload.name} is assigned now. The Company Admin is emailed.` : `${payload.name} is saved and not assigned yet.`)
+          }} />
+      )}
+    </div>
+  )
+}
+
+export default SubscriptionTab
+
+// Plan cell for a company row, read from the shared store.
+export function CompanyPlanChip({ companyId }) {
+  return <PlanChip plan={planFor(useBilling(), companyId)} />
+}

@@ -6,7 +6,9 @@ import { useStore } from '@/store'
 import { api } from '@/lib/api'
 import { Dialog } from '@/components/ui/Dialog'
 import { Button } from '@/components/ui/Button'
-import { TextAreaField } from '@/components/ui/fields'
+import { SelectField, TextAreaField } from '@/components/ui/fields'
+import { activeStandardTiers } from '@/lib/subscriptions'
+import { useBilling, billing } from '@/lib/billingStore'
 import { CompanyFields, emptyForm, focusFirst, fromForm } from '@/components/CompanyFields'
 import { createCompanySchema } from '@/validation/createCompany'
 
@@ -31,6 +33,9 @@ export const toPayload = (v) => {
 
 export function AddCompanyDialog({ open, onClose, onCreated }) {
   const { toast } = useStore()
+  const { tiers, defaultId } = useBilling()
+  const [planId, setPlanId] = useState(defaultId)
+  const [planError, setPlanError] = useState('')
   const { watch, setValue, setError, clearErrors, trigger, reset, handleSubmit, formState } = useForm({
     defaultValues: emptyForm,
     resolver: zodResolver(createCompanySchema),
@@ -39,7 +44,7 @@ export function AddCompanyDialog({ open, onClose, onCreated }) {
   const v = watch()
   const { errors, isSubmitting: busy, isSubmitted } = formState
   const fieldErrors = Object.fromEntries(Object.entries(errors).map(([key, error]) => [key, error.message]))
-  useEffect(() => { if (open) reset() }, [open, reset])
+  useEffect(() => { if (open) { reset(); setPlanId(defaultId); setPlanError('') } }, [open, reset, defaultId])
   useEffect(() => {
     if (open && !busy && (errors.name?.type === 'server' || errors.adminEmail?.type === 'server')) {
       focusFirst({ name: errors.name?.type === 'server', adminEmail: errors.adminEmail?.type === 'server' })
@@ -53,8 +58,11 @@ export function AddCompanyDialog({ open, onClose, onCreated }) {
     if (isSubmitted) void trigger(changed)
   }
   const submit = handleSubmit(async (data) => {
+    if (!planId) { setPlanError('Choose a plan for this company.'); return }
     try {
       const c = await api.post('/super-admin/companies', data)
+      const planErr = await billing.assignPlan(c.id, planId) // shared store: a paid plan starts at its next billing date
+      if (planErr) toast('error', planErr)
       toast('success', 'Company account created successfully.')
       onClose(); onCreated?.(c)
     } catch (err) {
@@ -80,6 +88,14 @@ export function AddCompanyDialog({ open, onClose, onCreated }) {
       <form id="add-company" onSubmit={submit} noValidate className="space-y-6 pt-1">
         <div id="add-company-error" tabIndex={-1} className="outline-none"><ErrorNote>{errors.root?.server?.message}</ErrorNote></div>
         <CompanyFields v={v} onChange={change} errors={fieldErrors} disabled={busy} creating />
+        <section aria-label="Plan" className="space-y-1.5">
+          <SelectField label="Plan" required value={planId} disabled={busy} error={planError}
+            onChange={(e) => { setPlanId(e.target.value); setPlanError('') }}
+            hint="Standard plans only. The default plan is preselected. Custom plans are created from the account page.">
+            <option value="">Choose a plan</option>
+            {activeStandardTiers(tiers).map((t) => <option key={t.id} value={t.id}>{t.name} · {t.price > 0 ? `PKR ${t.price} / ${t.billingCycle}` : 'Free'}</option>)}
+          </SelectField>
+        </section>
         <p className="flex items-start gap-3 rounded-2xl bg-accent/70 p-4 text-[13px] text-accent-foreground text-pretty">
           <Mail className="mt-0.5 size-4 shrink-0" aria-hidden />
           The Company Admin receives a welcome email with a secure link to set their own password. The link is valid for 72 hours. No password is created or shared.
