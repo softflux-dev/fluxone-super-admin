@@ -1,28 +1,15 @@
+import { DashboardStatCard } from '@/components/shared/DashboardStatCard'
 import { CompanyAvatar } from '@/components/shared/CompanyAvatar'
 import { Table, TableCell, TableHead, TableRow } from '@/components/ui/table'
 import { useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowUpRight, Ban, Building2, CheckCircle2, ClipboardCheck, Clock, Plus, RefreshCw, TriangleAlert } from 'lucide-react'
+import { Ban, Building2, CheckCircle2, ClipboardCheck, Clock, Plus, RefreshCw, TriangleAlert } from 'lucide-react'
 import { useStore, fieldLabel } from '@/store'
 import { useFetch } from '@/lib/api'
 import { Button } from '@/components/ui/Button'
-import { CountUp, EmptyState, PageHeader, StatusBadge } from '@/components/ui/misc'
+import { EmptyState, PageHeader, StatusBadge } from '@/components/ui/misc'
 import { Reveal } from '@/components/ui/Reveal'
 import { fmtDate, fmtDateTime } from '@/lib/utils'
-
-function Kpi({ to, icon: Icon, label, value, note }) {
-  return (
-    <Link to={to} className="surface group block p-5 transition-[border-color,translate,scale] duration-200 ease-out hover:border-zinc-300 active:scale-[0.985]">
-      <div className="flex items-start justify-between">
-        <span className="grid size-10 place-items-center rounded-xl bg-muted text-foreground"><Icon className="size-5" aria-hidden /></span>
-        <ArrowUpRight className="size-4 text-zinc-300 transition-colors duration-200 group-hover:text-foreground" aria-hidden />
-      </div>
-      <p className="mt-4 text-[13px] font-medium text-muted-foreground">{label}</p>
-      <CountUp value={value} className="mt-0.5 block text-3xl font-semibold tracking-tight" />
-      <p className="mt-1 text-xs text-muted-foreground">{note}</p>
-    </Link>
-  )
-}
 
 const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1)
 
@@ -34,7 +21,7 @@ export default function Dashboard() {
   useEffect(() => { document.title = 'Dashboard · Flux One Super Admin' }, [])
   useEffect(() => { if (requestsTick) reloadPend() }, [requestsTick]) // eslint-disable-line
   if (error && !data) return <EmptyState icon={TriangleAlert} title="Could not load the dashboard" body={error.message} action={<Button variant="secondary" onClick={reload}><RefreshCw className="size-4" aria-hidden />Try again</Button>} />
-  if (!data) return <div className="space-y-6" aria-busy="true" aria-label="Loading dashboard"><div className="surface h-24 animate-pulse" /><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{[0, 1, 2, 3].map((i) => <div key={i} className="surface h-36 animate-pulse" />)}</div></div>
+  if (!data) return <div className="space-y-6" aria-busy="true" aria-label="Loading dashboard"><div className="surface h-24 animate-pulse" /><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{[0, 1, 2, 3].map((i) => <div key={i} className="surface h-28 animate-pulse" />)}</div></div>
 
   const { total, active, blocked, newThisMonth, recent } = data
   const now = new Date()
@@ -49,22 +36,16 @@ export default function Dashboard() {
           eyebrow={new Intl.DateTimeFormat('en-GB', { dateStyle: 'full' }).format(now)}
           title={`${greeting}, ${profile.name}`}
           description={pendingCount > 0 ? `${pendingCount} change request${pendingCount === 1 ? ' is' : 's are'} waiting for your review.` : 'You are all caught up.'}
-          actions={
-            <>
-              <Button variant="secondary" onClick={() => navigate('/requests?status=pending')}><ClipboardCheck className="size-4" aria-hidden />Review requests</Button>
-              <Button onClick={() => navigate('/accounts?new=1')}><Plus className="size-4" aria-hidden />Add company</Button>
-            </>
-          }
         />
       </Reveal>
 
       <section aria-label="Key figures" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[
-          { to: '/accounts', icon: Building2, label: 'Total companies', value: total, note: `${newThisMonth} added this month` },
-          { to: '/accounts?status=active', icon: CheckCircle2, label: 'Active companies', value: active, note: pct(active) },
-          { to: '/accounts?status=blocked', icon: Ban, label: 'Blocked companies', value: blocked, note: pct(blocked) },
-          { to: '/requests?status=pending', icon: Clock, label: 'Pending change requests', value: pendingCount, note: pendingCount ? 'Needs your review' : 'All caught up' },
-        ].map((k, i) => <Reveal key={k.label} delay={0.05 + i * 0.07}><Kpi {...k} /></Reveal>)}
+          { to: '/accounts', icon: Building2, label: 'Total companies', value: total, tint: 'from-purple-50/60 dark:from-purple-950/25', note: `${newThisMonth} added this month` },
+          { to: '/accounts?status=active', icon: CheckCircle2, label: 'Active companies', value: active, tint: 'from-emerald-50/60 dark:from-emerald-950/25', note: pct(active) },
+          { to: '/accounts?status=blocked', icon: Ban, label: 'Blocked companies', value: blocked, tint: 'from-rose-50/60 dark:from-rose-950/25', note: pct(blocked) },
+          { to: '/requests?status=pending', icon: Clock, label: 'Pending change requests', value: pendingCount, tint: 'from-amber-50/60 dark:from-amber-950/25', note: pendingCount ? 'Needs your review' : 'All caught up' },
+        ].map((k, i) => <Reveal key={k.label} delay={0.05 + i * 0.07} className="h-full"><DashboardStatCard {...k} /></Reveal>)}
       </section>
 
       <div className="grid gap-6 xl:grid-cols-3">
