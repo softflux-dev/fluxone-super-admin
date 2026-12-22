@@ -136,8 +136,23 @@ export function CountUp({ value, className }) {
   return <span className={cn('tnum', className)}>{n}</span>
 }
 
-const T_ICON = { success: Check, error: TriangleAlert, info: Info }
-const T_CLS = { success: 'bg-plum', error: 'bg-plum', info: 'bg-plum' } // the icon, not the colour, tells them apart
+const toastStyles = {
+  success: {
+    icon: Check,
+    accent: 'border-l-emerald-600 dark:border-l-emerald-400',
+    iconClass: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300',
+  },
+  error: {
+    icon: TriangleAlert,
+    accent: 'border-l-red-600 dark:border-l-red-400',
+    iconClass: 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300',
+  },
+  info: {
+    icon: Info,
+    accent: 'border-l-primary',
+    iconClass: 'bg-accent text-accent-foreground',
+  },
+}
 
 export function Toasts() {
   const { toasts, dismissToast } = useStore()
@@ -146,15 +161,15 @@ export function Toasts() {
       <div role="status" aria-live="polite" className="flex flex-col gap-2">
         <AnimatePresence initial={false}>
           {toasts.map((t) => {
-            const Icon = T_ICON[t.kind] || Info
+            const { icon: Icon, accent, iconClass } = toastStyles[t.kind] ?? toastStyles.info
             return (
               <motion.div key={t.id} layout
                 initial={{ opacity: 0, y: 16, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1, transition: { duration: 0.28, ease: [0.2, 0, 0, 1] } }}
                 exit={{ opacity: 0, x: 24, transition: { duration: 0.15 } }}
-                className="pointer-events-auto flex items-start gap-3 rounded-2xl bg-white p-3.5 pr-2 shadow-pop">
-                <span className={cn('mt-0.5 grid size-6 shrink-0 place-items-center rounded-full text-white', T_CLS[t.kind])}><Icon className="size-3.5" aria-hidden /></span>
+                className={cn('pointer-events-auto flex items-center gap-3 rounded-xl border border-l-4 border-border bg-card p-3 text-foreground shadow-pop dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)]', accent)}>
+                <span className={cn('grid size-8 shrink-0 place-items-center rounded-lg', iconClass)}><Icon className="size-3.5" aria-hidden /></span>
                 <p className="flex-1 py-0.5 text-sm font-medium text-pretty">{t.message}</p>
-                <button onClick={() => dismissToast(t.id)} aria-label="Dismiss notification" className="grid size-8 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"><X className="size-4" aria-hidden /></button>
+                <button type="button" onClick={() => dismissToast(t.id)} aria-label="Dismiss notification" className="grid size-8 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"><X className="size-4" aria-hidden /></button>
               </motion.div>
             )
           })}
