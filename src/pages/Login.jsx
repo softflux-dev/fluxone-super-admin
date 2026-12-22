@@ -1,19 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
-import { ArrowRight, Building2, ClipboardCheck, Mail, ShieldCheck } from 'lucide-react'
 import { useStore } from '@/store'
-import { Logo } from '@/components/Logo'
+import fluxOneLogo from '@/assets/fluxone-logo.png'
 import { Button } from '@/components/ui/Button'
 import { PasswordField, TextField } from '@/components/ui/fields'
-import { Reveal } from '@/components/ui/Reveal'
 import { ErrorNote } from '@/components/CompanyDialogs'
 import { isEmail } from '@/lib/utils'
-
-const POINTS = [
-  [Building2, 'Every company is its own tenant', 'Create and manage fully isolated company accounts.'],
-  [ShieldCheck, 'Block or restore in one click', 'Suspend access for a whole company, instantly.'],
-  [ClipboardCheck, 'Review profile change requests', 'Approve or reject, with a full audit trail.'],
-]
 
 export default function Login() {
   const { authed, login } = useStore()
@@ -38,44 +30,33 @@ export default function Login() {
   }
 
   return (
-    <div className="grid min-h-dvh lg:grid-cols-[1.05fr_1fr]">
-      <aside className="relative hidden overflow-hidden bg-plum p-12 text-white lg:flex lg:flex-col lg:justify-between">
-        <div aria-hidden className="pointer-events-none absolute -right-32 -bottom-40 size-[34rem] rounded-full bg-primary/30 blur-3xl" />
-        <Logo light className="relative" />
-        <div className="relative max-w-md">
-          <Reveal><h1 className="text-4xl leading-[1.1] font-semibold tracking-tight text-balance">One console for every company on Flux One.</h1></Reveal>
-          <ul className="mt-10 space-y-5">
-            {POINTS.map(([Icon, t, d], i) => (
-              <Reveal as="li" key={t} delay={0.15 + i * 0.1} className="flex gap-4">
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-white/10 bg-white/[0.07] text-white"><Icon className="size-5" aria-hidden /></span>
-                <span><span className="block font-semibold">{t}</span><span className="text-sm text-white/75">{d}</span></span>
-              </Reveal>
-            ))}
-          </ul>
+    <main className="flex min-h-dvh items-center justify-center bg-[linear-gradient(165deg,#f3e8f5_0%,#ebe4f8_45%,#e8eefc_100%)] px-3 py-6 sm:px-4 sm:py-10">
+      <section aria-labelledby="login-title" className="w-full max-w-[420px] rounded-2xl border border-white/80 bg-card p-4 shadow-[0_18px_50px_rgba(65,34,131,0.12)] sm:p-8">
+        <div className="flex flex-col items-center">
+          <div className="size-[min(160px,42vw)] overflow-hidden rounded-full border border-border">
+            <img src={fluxOneLogo} alt="FluxOne" width={160} height={160} className="size-full object-contain" draggable={false} />
+          </div>
+          <h1 id="login-title" className="mt-1 text-center text-xl font-bold tracking-tight sm:text-2xl">FluxOne Login</h1>
+          <p className="mt-1 text-center text-sm text-muted-foreground">Sign in to the Super Admin portal</p>
         </div>
-        <p className="relative text-xs text-white/65">© 2026 Software Flux Solution</p>
-      </aside>
 
-      <main className="flex items-center justify-center px-5 py-10">
-        <Reveal className="w-full max-w-[400px]">
-          <Logo className="mb-10 lg:hidden" />
-          <h2 className="text-[28px] font-semibold tracking-tight">Welcome back</h2>
-          <p className="mt-1.5 mb-8 text-sm text-muted-foreground">Sign in to the Super Admin portal.</p>
-          <form onSubmit={submit} noValidate className="space-y-5">
-            <ErrorNote>{serverError}</ErrorNote>
-            <TextField id="login-email" label="Email" type="email" autoComplete="username" inputMode="email" icon={Mail} placeholder="name@company.com" value={f.email} error={errors.email}
-              onChange={(e) => { setF({ ...f, email: e.target.value }); setErrors({ ...errors, email: '' }); setServerError('') }} />
-            <PasswordField id="login-password" label="Password" autoComplete="current-password" placeholder="Enter your password" value={f.password} error={errors.password}
-              onChange={(e) => { setF({ ...f, password: e.target.value }); setErrors({ ...errors, password: '' }); setServerError('') }} />
-            <div className="text-right text-sm">
-              <Link to="/forgot-password" className="font-semibold text-primary hover:underline">Forgot Password?</Link>
-            </div>
-            <Button type="submit" loading={busy} className="group w-full">
-              {busy ? 'Signing in…' : <>Sign in <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden /></>}
-            </Button>
-          </form>
-        </Reveal>
-      </main>
-    </div>
+        <form onSubmit={submit} noValidate className="mt-6 space-y-4 [&_input]:border-border [&_input]:bg-background [&_input:not([aria-invalid=true])]:shadow-none [&_input:focus-visible]:ring-2 [&_input:focus-visible]:ring-ring">
+          <ErrorNote>{serverError}</ErrorNote>
+          <TextField id="login-email" label="Email" type="email" autoComplete="username" inputMode="email"
+            placeholder="Enter your email" value={f.email} error={errors.email} disabled={busy}
+            onChange={(e) => { setF({ ...f, email: e.target.value }); setErrors({ ...errors, email: '' }); setServerError('') }} />
+          <PasswordField id="login-password" label="Password" autoComplete="current-password" placeholder="Enter password"
+            value={f.password} error={errors.password} disabled={busy}
+            onChange={(e) => { setF({ ...f, password: e.target.value }); setErrors({ ...errors, password: '' }); setServerError('') }} />
+          <div className="text-right text-sm">
+            <Link to="/forgot-password" className="font-medium text-foreground hover:text-primary hover:underline">Forgot Password?</Link>
+          </div>
+          <Button type="submit" loading={busy}
+            className="w-full bg-linear-to-r from-[#8e238f] to-[#412283] text-white shadow-sm enabled:hover:brightness-110">
+            {busy ? 'Signing in…' : 'Login'}
+          </Button>
+        </form>
+      </section>
+    </main>
   )
 }
