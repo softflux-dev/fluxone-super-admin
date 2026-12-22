@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
-import { CircleCheck, Lock, Mail, Pencil, RefreshCw, Save } from 'lucide-react'
+import { CircleCheck, Lock, Pencil, RefreshCw, Save } from 'lucide-react'
 import { useStore } from '@/store'
 import { api, publicAssetUrl } from '@/lib/api'
 import { ErrorNote } from '@/components/CompanyDialogs'
@@ -25,7 +25,7 @@ function Locked({ label, value, icon: Icon = Lock }) {
   )
 }
 
-function EmailDialog({ open, onClose }) {
+function EmailDialog({ open, requestedEmail, onClose }) {
   const { profile, endSession, toast } = useStore()
   const navigate = useNavigate()
   const [step, setStep] = useState('form')
@@ -39,7 +39,7 @@ function EmailDialog({ open, onClose }) {
   const [lock, setLock] = useState(0)
   const [busy, setBusy] = useState(false)
 
-  useEffect(() => { if (open) { setStep('form'); setF({ email: '', again: '', pw: '' }); setErrors({}); setFormError(''); setCode(''); setCodeError(''); setBusy(false) } }, [open])
+  useEffect(() => { if (open) { setStep('form'); setF({ email: requestedEmail, again: '', pw: '' }); setErrors({}); setFormError(''); setCode(''); setCodeError(''); setBusy(false) } }, [open, requestedEmail])
   useEffect(() => {
     if (step !== 'otp') return
     const t = setInterval(() => { setLeft((s) => Math.max(0, s - 1)); setCool((s) => Math.max(0, s - 1)); setLock((s) => Math.max(0, s - 1)) }, 1000)
@@ -135,10 +135,10 @@ function EmailDialog({ open, onClose }) {
 export default function SettingsPage() {
   const { profile, updateProfile, toast } = useStore()
   const [editing, setEditing] = useState(false)
-  const [v, setV] = useState({ name: '', designation: '', phone: '' })
+  const [v, setV] = useState({ name: '', designation: '', phone: '', email: '' })
   const [errors, setErrors] = useState({})
   const [busy, setBusy] = useState(false)
-  const [emailOpen, setEmailOpen] = useState(false)
+  const [requestedEmail, setRequestedEmail] = useState('')
   const [serverError, setServerError] = useState('')
   const [photo, setPhoto] = useState(null)
   const [preview, setPreview] = useState(null)
@@ -173,27 +173,37 @@ export default function SettingsPage() {
     setEditing(false)
   }
 
-  const edit = () => { setV({ name: profile.name, designation: profile.designation, phone: profile.phone }); setErrors({}); setServerError(''); setEditing(true) }
+  const edit = () => { setV({ name: profile.name, designation: profile.designation, phone: profile.phone, email: profile.email }); setErrors({}); setServerError(''); setEditing(true) }
   const save = async (e) => {
     e.preventDefault()
     const n = {}
     if (!v.name.trim()) n.name = 'Enter your name.'
     const pe = phoneError(v.phone); if (pe) n.phone = pe
+    const email = v.email.trim().toLowerCase()
+    const emailChanged = email !== profile.email.trim().toLowerCase()
+    if (!isEmail(email)) n.email = 'Enter a valid email address.'
     setErrors(n)
     if (n.name) return document.getElementById('pf-name')?.focus()
     if (n.phone) return document.getElementById('pf-phone')?.focus()
+    if (n.email) return document.getElementById('pf-email')?.focus()
     if (photoError) return document.getElementById('pf-image')?.focus()
     setBusy(true); setServerError('')
     try {
-      let payload = { name: v.name.trim(), designation: v.designation.trim(), phone: v.phone }
-      if (photo) {
-        const formData = new FormData()
-        for (const [key, value] of Object.entries(payload)) formData.append(key, value)
-        formData.append('image', photo)
-        payload = formData
+      const details = { name: v.name.trim(), designation: v.designation.trim(), phone: v.phone }
+      const profileChanged = photo || Object.entries(details).some(([key, value]) => value !== profile[key])
+      if (profileChanged) {
+        let payload = details
+        if (photo) {
+          const formData = new FormData()
+          for (const [key, value] of Object.entries(details)) formData.append(key, value)
+          formData.append('image', photo)
+          payload = formData
+        }
+        updateProfile(await api.patch('/super-admin/me', payload))
+        toast('success', 'Profile updated.')
       }
-      updateProfile(await api.patch('/super-admin/me', payload))
-      closeEdit(); toast('success', 'Profile updated.')
+      closeEdit()
+      if (emailChanged) setRequestedEmail(email)
     } catch (err) { setServerError(err.message) }
     finally { setBusy(false) }
   }
@@ -232,7 +242,9 @@ export default function SettingsPage() {
               <TextField id="pf-name" data-autofocus label="Name" required value={v.name} error={errors.name} onChange={(e) => { setV({ ...v, name: e.target.value }); setErrors({}) }} />
               <TextField label="Designation" value={v.designation} onChange={(e) => setV({ ...v, designation: e.target.value })} />
               <PhoneField id="pf-phone" label="Phone number" value={v.phone} error={errors.phone} onChange={(val) => { setV({ ...v, phone: val }); setErrors({}) }} />
-              <Locked label="Email" value={profile.email} />
+              <TextField id="pf-email" label="Email" type="email" autoComplete="email" required
+                value={v.email} error={errors.email} hint="A new email address requires verification."
+                onChange={(e) => { setV({ ...v, email: e.target.value }); setErrors({ ...errors, email: '' }) }} />
             </div>
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"><Button variant="secondary" onClick={closeEdit} disabled={busy}>Cancel</Button><Button type="submit" loading={busy}><Save className="size-4" aria-hidden />Save changes</Button></div>
           </form>
@@ -240,15 +252,11 @@ export default function SettingsPage() {
           <div className="grid gap-4 sm:grid-cols-2">
             <Locked label="Name" value={profile.name} /><Locked label="Designation" value={profile.designation} />
             <Locked label="Phone number" value={profile.phone ? `${p.dial} ${p.national}` : ''} />
-            <div className="flex flex-col gap-1.5">
-              <span className="text-[13px] font-semibold text-zinc-700">Email</span>
-              <div className="flex h-11 items-center gap-2 rounded-xl bg-muted/70 pr-1.5 pl-3.5 text-sm text-zinc-700"><span className="truncate">{profile.email}</span>
-                <Button size="sm" variant="soft" className="ml-auto" onClick={() => setEmailOpen(true)}><Mail className="size-3.5" aria-hidden />Change</Button></div>
-            </div>
+            <Locked label="Email" value={profile.email} />
           </div>
         )}
       </section>
-      <EmailDialog open={emailOpen} onClose={() => setEmailOpen(false)} />
+      <EmailDialog open={Boolean(requestedEmail)} requestedEmail={requestedEmail} onClose={() => setRequestedEmail('')} />
     </>
   )
 }
