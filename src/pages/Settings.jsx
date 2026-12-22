@@ -3,13 +3,16 @@ import { useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { CircleCheck, Lock, Mail, Pencil, RefreshCw, Save } from 'lucide-react'
 import { useStore } from '@/store'
-import { api } from '@/lib/api'
+import { api, publicAssetUrl } from '@/lib/api'
 import { ErrorNote } from '@/components/CompanyDialogs'
 import { Button } from '@/components/ui/Button'
 import { Dialog } from '@/components/ui/Dialog'
 import { Avatar, PageHeader } from '@/components/ui/misc'
-import { OtpInput, PasswordField, PhoneField, TextField, parsePhone, phoneError } from '@/components/ui/fields'
+import { FieldShell, OtpInput, PasswordField, PhoneField, TextField, parsePhone, phoneError } from '@/components/ui/fields'
 import { cn, isEmail } from '@/lib/utils'
+
+const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+const MAX_PHOTO_BYTES = 10 * 1024 * 1024
 
 function Locked({ label, value, icon: Icon = Lock }) {
   return (
@@ -137,6 +140,38 @@ export default function SettingsPage() {
   const [busy, setBusy] = useState(false)
   const [emailOpen, setEmailOpen] = useState(false)
   const [serverError, setServerError] = useState('')
+  const [photo, setPhoto] = useState(null)
+  const [preview, setPreview] = useState(null)
+  const [photoError, setPhotoError] = useState('')
+
+  useEffect(() => {
+    if (!photo) {
+      setPreview(null)
+      return
+    }
+    const url = URL.createObjectURL(photo)
+    setPreview(url)
+    return () => URL.revokeObjectURL(url)
+  }, [photo])
+
+  function selectPhoto(event) {
+    const file = event.target.files?.[0]
+    if (!file) return
+
+    const message = !PHOTO_TYPES.includes(file.type)
+      ? 'Choose a JPEG, PNG, or WebP image.'
+      : file.size > MAX_PHOTO_BYTES ? 'Choose an image no larger than 10 MB.' : ''
+    setPhotoError(message)
+    setPhoto(message ? null : file)
+    setServerError('')
+    if (message) event.target.value = ''
+  }
+
+  function closeEdit() {
+    setPhoto(null)
+    setPhotoError('')
+    setEditing(false)
+  }
 
   const edit = () => { setV({ name: profile.name, designation: profile.designation, phone: profile.phone }); setErrors({}); setServerError(''); setEditing(true) }
   const save = async (e) => {
@@ -147,10 +182,18 @@ export default function SettingsPage() {
     setErrors(n)
     if (n.name) return document.getElementById('pf-name')?.focus()
     if (n.phone) return document.getElementById('pf-phone')?.focus()
+    if (photoError) return document.getElementById('pf-image')?.focus()
     setBusy(true); setServerError('')
     try {
-      updateProfile(await api.patch('/super-admin/me', { name: v.name.trim(), designation: v.designation.trim(), phone: v.phone }))
-      setEditing(false); toast('success', 'Profile updated.')
+      let payload = { name: v.name.trim(), designation: v.designation.trim(), phone: v.phone }
+      if (photo) {
+        const formData = new FormData()
+        for (const [key, value] of Object.entries(payload)) formData.append(key, value)
+        formData.append('image', photo)
+        payload = formData
+      }
+      updateProfile(await api.patch('/super-admin/me', payload))
+      closeEdit(); toast('success', 'Profile updated.')
     } catch (err) { setServerError(err.message) }
     finally { setBusy(false) }
   }
@@ -161,7 +204,7 @@ export default function SettingsPage() {
       <PageHeader className="mb-6" title="Settings" description="Manage your own profile and email." />
       <section className="surface p-5 sm:p-7" aria-label="Personal details">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-          <Avatar name={profile.name} src={profile.image} size="lg" />
+          {!editing && <Avatar name={profile.name} src={publicAssetUrl(profile.image)} size="lg" />}
           <div className="min-w-0 flex-1"><h2 className="text-xl font-semibold tracking-tight">{profile.name}</h2><p className="text-sm text-muted-foreground">{profile.designation} · Super Admin</p></div>
           {!editing && <Button variant="secondary" onClick={edit}><Pencil className="size-4" aria-hidden />Edit</Button>}
         </div>
@@ -169,13 +212,29 @@ export default function SettingsPage() {
         {editing ? (
           <form onSubmit={save} noValidate className="space-y-5">
             <ErrorNote>{serverError}</ErrorNote>
+            <FieldShell id="pf-image" label="Profile photo" error={photoError} hint="JPEG, PNG, or WebP. Up to 10 MB.">
+              <div className="flex items-center gap-3">
+                <Avatar name={v.name || profile.name} src={preview || publicAssetUrl(profile.image)}
+                  className="size-14 shrink-0 rounded-full" />
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
+                  <input id="pf-image" type="file" accept={PHOTO_TYPES.join(',')} disabled={busy}
+                    aria-invalid={Boolean(photoError)} aria-describedby={photoError ? 'pf-image-err' : 'pf-image-hint'}
+                    onChange={selectPhoto} className="peer sr-only" />
+                  <label htmlFor="pf-image"
+                    className="inline-flex h-9 cursor-pointer items-center rounded-lg border border-border bg-muted px-3 text-sm font-semibold hover:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-disabled:cursor-not-allowed peer-disabled:opacity-50">
+                    Choose photo
+                  </label>
+                  {photo && <span className="max-w-full break-all text-xs text-muted-foreground">{photo.name}</span>}
+                </div>
+              </div>
+            </FieldShell>
             <div className="grid gap-4 sm:grid-cols-2">
               <TextField id="pf-name" data-autofocus label="Name" required value={v.name} error={errors.name} onChange={(e) => { setV({ ...v, name: e.target.value }); setErrors({}) }} />
               <TextField label="Designation" value={v.designation} onChange={(e) => setV({ ...v, designation: e.target.value })} />
               <PhoneField id="pf-phone" label="Phone number" value={v.phone} error={errors.phone} onChange={(val) => { setV({ ...v, phone: val }); setErrors({}) }} />
               <Locked label="Email" value={profile.email} />
             </div>
-            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"><Button variant="secondary" onClick={() => setEditing(false)} disabled={busy}>Cancel</Button><Button type="submit" loading={busy}><Save className="size-4" aria-hidden />Save changes</Button></div>
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"><Button variant="secondary" onClick={closeEdit} disabled={busy}>Cancel</Button><Button type="submit" loading={busy}><Save className="size-4" aria-hidden />Save changes</Button></div>
           </form>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2">

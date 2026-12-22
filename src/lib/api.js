@@ -25,12 +25,13 @@ export class ApiError extends Error {
 
 async function request(method, path, body) {
   const token = tokenStore.get()
+  const multipart = body instanceof FormData
   let res
   try {
     res = await fetch(`${BASE}${path}`, {
       method,
-      headers: { ...(body ? { 'content-type': 'application/json' } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}) },
-      body: body ? JSON.stringify(body) : undefined,
+      headers: { ...(body && !multipart ? { 'content-type': 'application/json' } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}) },
+      body: multipart ? body : body ? JSON.stringify(body) : undefined,
     })
   } catch {
     throw new ApiError('Cannot reach the server. Check your connection and try again.')

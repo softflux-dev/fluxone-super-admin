@@ -6,6 +6,7 @@ import { useStore } from '@/store'
 import { Logo } from '@/components/Logo'
 import { Avatar, Toasts } from '@/components/ui/misc'
 import { cn } from '@/lib/utils'
+import { publicAssetUrl } from '@/lib/api'
 
 const NAV = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -17,22 +18,47 @@ const TITLES = { '/': 'Dashboard', '/accounts': 'B2B Accounts', '/requests': 'Ch
 const THEME_KEY = 'fluxone-super-admin-theme'
 const TOOL_BUTTON = 'grid size-9 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground'
 
-function ThemeToggle({ theme, onToggle }) {
-  const label = theme === 'dark' ? 'Light mode' : 'Dark mode'
-  const Icon = theme === 'dark' ? Sun : Moon
+const THEMES = [
+  { value: 'light', label: 'Light', icon: Sun },
+  { value: 'dark', label: 'Dark', icon: Moon },
+]
+
+function SidebarAccount({ theme, onThemeChange, onSignOut }) {
+  const { profile } = useStore()
 
   return (
-    <button type="button" onClick={onToggle} aria-label={label} title={label}
-      className="mx-3 mb-3 flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold text-muted-foreground hover:bg-muted hover:text-foreground">
-      <Icon className="size-[18px] shrink-0" aria-hidden />
-      {label}
-    </button>
+    <div className="m-3 mt-auto rounded-xl border border-border bg-card p-2.5">
+      <div role="group" aria-label="Color theme" className="grid grid-cols-2 gap-1 rounded-lg border border-border bg-muted p-1">
+        {THEMES.map(({ value, label, icon: Icon }) => (
+          <button key={value} type="button" onClick={() => onThemeChange(value)}
+            aria-label={label + ' mode'} aria-pressed={theme === value}
+            className={cn(
+              'inline-flex min-h-8 items-center justify-center gap-1.5 rounded-md px-2 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring',
+              theme === value
+                ? 'bg-card font-semibold text-primary shadow-xs ring-1 ring-border'
+                : 'text-muted-foreground hover:bg-card/60 hover:text-foreground',
+            )}>
+            <Icon className="size-3.5 shrink-0" aria-hidden />
+            {label}
+          </button>
+        ))}
+      </div>
+      <div className="mt-2.5 flex items-center gap-2.5 border-t border-border pt-2.5">
+        <Avatar name={profile.name} src={publicAssetUrl(profile.image)} size="sm" />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[13px] font-semibold">{profile.name}</p>
+          <p className="truncate text-xs text-muted-foreground">{profile.email}</p>
+        </div>
+        <button type="button" onClick={onSignOut} aria-label="Log out" title="Log out" className={TOOL_BUTTON}>
+          <LogOut className="size-[18px]" aria-hidden />
+        </button>
+      </div>
+    </div>
   )
 }
 
-function DesktopSidebar({ theme, onToggleTheme }) {
-  const { pendingCount, profile, logout } = useStore()
-  const navigate = useNavigate()
+function DesktopSidebar({ theme, onThemeChange, onSignOut }) {
+  const { pendingCount } = useStore()
   return (
     <div className="flex h-full flex-col">
       <div className="px-5 pt-6 pb-5"><Logo /></div>
@@ -56,16 +82,7 @@ function DesktopSidebar({ theme, onToggleTheme }) {
           </NavLink>
         ))}
       </nav>
-      <ThemeToggle theme={theme} onToggle={onToggleTheme} />
-      <div className="m-3 flex items-center gap-3 rounded-xl border border-border p-2.5">
-        <Avatar name={profile.name} src={profile.image} size="sm" />
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-[13px] font-semibold">{profile.name}</p>
-          <p className="truncate text-xs text-muted-foreground">{profile.email}</p>
-        </div>
-        <button type="button" aria-label="Log out" onClick={() => { logout(); navigate('/login') }}
-          className="grid size-10 place-items-center rounded-xl text-muted-foreground transition-[background-color,color,scale] duration-150 hover:bg-muted hover:text-foreground active:scale-[0.96]"><LogOut className="size-[18px]" aria-hidden /></button>
-      </div>
+      <SidebarAccount theme={theme} onThemeChange={onThemeChange} onSignOut={onSignOut} />
     </div>
   )
 }
@@ -97,7 +114,7 @@ function DrawerNavigation({ onNavigate }) {
 }
 
 export function Shell() {
-  const { profile, logout } = useStore()
+  const { logout } = useStore()
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const [drawer, setDrawer] = useState(false)
@@ -141,10 +158,6 @@ export function Shell() {
     }
   }, [drawer])
 
-  function toggleTheme() {
-    setTheme((current) => current === 'dark' ? 'light' : 'dark')
-  }
-
   function signOut() {
     logout()
     navigate('/login')
@@ -155,7 +168,7 @@ export function Shell() {
       <div id="app-wrap" className="flex min-h-dvh bg-card">
         <a href="#main" className="sr-only z-[80] rounded-xl bg-card px-4 py-2 text-sm font-semibold shadow-pop focus:not-sr-only focus:fixed focus:top-3 focus:left-3">Skip to content</a>
         <aside className="fixed inset-y-0 left-0 z-30 hidden w-[264px] overflow-y-auto border-r border-border bg-card lg:block print:hidden">
-          <DesktopSidebar theme={theme} onToggleTheme={toggleTheme} />
+          <DesktopSidebar theme={theme} onThemeChange={setTheme} onSignOut={signOut} />
         </aside>
         <div className="flex min-w-0 flex-1 flex-col lg:ml-[264px] print:ml-0">
           <main id="main" ref={main} tabIndex={-1} className="flex-1 border-t border-border bg-background outline-none lg:rounded-tl-3xl lg:border-l print:rounded-none print:border-0">
@@ -181,17 +194,7 @@ export function Shell() {
                 <button ref={drawerClose} type="button" aria-label="Close navigation" onClick={() => setDrawer(false)} className={TOOL_BUTTON}><X className="size-5" aria-hidden /></button>
               </div>
               <DrawerNavigation onNavigate={() => setDrawer(false)} />
-              <div className="mt-auto flex flex-col">
-                <ThemeToggle theme={theme} onToggle={toggleTheme} />
-                <div className="m-3 mt-0 flex items-center gap-2 rounded-xl border border-border p-3">
-                  <Avatar name={profile.name} src={profile.image} size="sm" />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold">{profile.name}</p>
-                    <p className="truncate text-xs text-muted-foreground">{profile.email}</p>
-                  </div>
-                  <button type="button" onClick={signOut} aria-label="Log out" title="Log out" className={TOOL_BUTTON}><LogOut className="size-[18px]" aria-hidden /></button>
-                </div>
-              </div>
+              <SidebarAccount theme={theme} onThemeChange={setTheme} onSignOut={signOut} />
             </motion.aside>
           </div>
         )}
