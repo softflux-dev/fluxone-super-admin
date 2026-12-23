@@ -22,6 +22,36 @@ const STATUSES = ['all', 'pending', 'approved', 'rejected', 'cancelled']
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1)
 const refOf = ({ id, ref }) => [id, ref].find((value) => /^[A-Z]{3}-[A-Z]{3}-\d{5}$/.test(value)) || '—'
 
+function FieldValueText({ value, className = '' }) {
+  const [expanded, setExpanded] = useState(false)
+  const text = value == null ? '' : String(value)
+  const isLong = text.length > 90 || text.includes('\n')
+
+  if (!text.trim()) {
+    return <span className="text-muted-foreground">—</span>
+  }
+
+  return (
+    <span className="inline-flex min-w-0 flex-col items-start gap-1">
+      <span
+        title={text}
+        className={`break-words [overflow-wrap:anywhere] whitespace-pre-wrap ${expanded ? '' : 'line-clamp-3'} ${className}`}
+      >
+        {text}
+      </span>
+      {isLong && (
+        <button
+          type="button"
+          onClick={() => setExpanded((prev) => !prev)}
+          className="text-[11px] font-medium text-primary hover:underline"
+        >
+          {expanded ? 'Show less' : 'Show more'}
+        </button>
+      )}
+    </span>
+  )
+}
+
 function ViewDialog({ req, onClose, onApprove, onReject }) {
   if (!req) return <Dialog open={false} onClose={onClose} title="" />
   const pending = req.status === 'pending'
@@ -38,32 +68,50 @@ function ViewDialog({ req, onClose, onApprove, onReject }) {
           <StatusBadge status={cap(req.status)} />
         </div>
         <ul className="space-y-3">
-          {Object.entries(req.fields).map(([k, f]) => (
-            <li key={k} className="rounded-xl border border-border p-4">
-              <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{fieldLabel(k)}</p>
-              <div className="mt-2 flex flex-col gap-1.5 text-sm sm:flex-row sm:items-center sm:gap-3">
-                {k === 'image' ? (
-                  <>
-                    {f.from ? <img src={f.from} alt="Current photo" className="size-16 rounded-full object-cover outline -outline-offset-1 outline-black/10" /> : <span className="rounded-lg bg-muted px-2.5 py-1 text-muted-foreground">No photo</span>}
-                    <ArrowRight className="hidden size-4 shrink-0 text-muted-foreground sm:block" aria-hidden />
-                    <img src={f.to} alt="Requested photo" className="size-16 rounded-full object-cover outline -outline-offset-1 outline-black/10" />
-                  </>
-                ) : (
-                  <>
-                    <span className="rounded-lg bg-muted px-2.5 py-1 break-all text-muted-foreground line-through">{f.from || '—'}</span>
-                    <ArrowRight className="hidden size-4 shrink-0 text-muted-foreground sm:block" aria-hidden />
-                    <span className="rounded-lg border border-primary/30 bg-accent text-accent-foreground px-2.5 py-1 font-semibold break-all">{f.to}</span>
-                  </>
+          {Object.entries(req.fields).map(([k, f]) => {
+            const hasFrom = Boolean(f?.from && String(f.from).trim())
+            const hasTo = Boolean(f?.to && String(f.to).trim())
+            if (k !== 'image' && !hasFrom && !hasTo) return null
+
+            return (
+              <li key={k} className="min-w-0 rounded-xl border border-border p-4">
+                <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{fieldLabel(k)}</p>
+                <div className="mt-2 flex flex-col gap-2 text-sm sm:flex-row sm:flex-wrap sm:items-center sm:gap-2.5">
+                  {k === 'image' ? (
+                    <>
+                      <div className="flex items-center gap-2 rounded-lg bg-muted px-2.5 py-1.5 text-muted-foreground">
+                        <span className="text-xs font-medium">Previous:</span>
+                        {hasFrom ? <img src={f.from} alt="Previous photo" className="size-14 rounded-full object-cover outline -outline-offset-1 outline-black/10" /> : <span>—</span>}
+                      </div>
+                      <ArrowRight className="hidden size-4 shrink-0 text-muted-foreground sm:block" aria-hidden />
+                      <div className="flex items-center gap-2 rounded-lg border border-primary/30 bg-accent px-2.5 py-1.5 font-semibold text-accent-foreground">
+                        <span className="text-xs font-medium">New:</span>
+                        {hasTo ? <img src={f.to} alt="New photo" className="size-14 rounded-full object-cover outline -outline-offset-1 outline-black/10" /> : <span>—</span>}
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="min-w-0 rounded-lg bg-muted px-2.5 py-1.5 text-muted-foreground">
+                        <span className="mr-1.5 text-xs font-medium">Previous:</span>
+                        <FieldValueText value={f.from} />
+                      </div>
+                      <ArrowRight className="hidden size-4 shrink-0 text-muted-foreground sm:block" aria-hidden />
+                      <div className="min-w-0 rounded-lg border border-primary/30 bg-accent px-2.5 py-1.5 font-semibold text-accent-foreground">
+                        <span className="mr-1.5 text-xs font-medium">New:</span>
+                        <FieldValueText value={f.to} />
+                      </div>
+                    </>
+                  )}
+                </div>
+                {f.reason && <p className="mt-2.5 text-[13px] text-muted-foreground"><b className="font-semibold text-foreground">Reason:</b> {f.reason}</p>}
+                {k === 'email' && (
+                  <p className={`mt-2.5 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${req.emailVerified ? 'border border-border bg-white' : 'bg-muted'}`}>
+                    <ShieldCheck className="size-3.5" aria-hidden />{req.emailVerified ? 'New email OTP verified' : 'New email not verified'}
+                  </p>
                 )}
-              </div>
-              {f.reason && <p className="mt-2.5 text-[13px] text-muted-foreground"><b className="font-semibold text-foreground">Reason:</b> {f.reason}</p>}
-              {k === 'email' && (
-                <p className={`mt-2.5 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${req.emailVerified ? 'border border-border bg-white' : 'bg-muted'}`}>
-                  <ShieldCheck className="size-3.5" aria-hidden />{req.emailVerified ? 'New email OTP verified' : 'New email not verified'}
-                </p>
-              )}
-            </li>
-          ))}
+              </li>
+            )
+          })}
         </ul>
         {pending && req.fields.email && <p className="rounded-xl bg-muted p-3.5 text-sm">Approving an email change signs the Company Admin out of every device and emails the old and new address.</p>}
         {req.rejectReason && <p className="rounded-xl bg-muted p-3.5 text-sm"><b>Rejection reason:</b> {req.rejectReason}</p>}
