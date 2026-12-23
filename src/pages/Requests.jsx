@@ -15,7 +15,7 @@ import { SearchStatusFilters } from '@/components/shared/SearchStatusFilters'
 import { TextAreaField } from '@/components/ui/fields'
 import { EmptyState, PageHeader, SkeletonRows, StatusBadge, TablePagination } from '@/components/ui/misc'
 import { ErrorNote } from '@/components/CompanyDialogs'
-import { fmtDateTime } from '@/lib/utils'
+import { formatDateTime } from '@/lib/utils'
 
 const FIELDS = ['name', 'email', 'phone', 'designation', 'image']
 const STATUSES = ['all', 'pending', 'approved', 'rejected', 'cancelled']
@@ -26,7 +26,7 @@ function ViewDialog({ req, onClose, onApprove, onReject }) {
   if (!req) return <Dialog open={false} onClose={onClose} title="" />
   const pending = req.status === 'pending'
   return (
-    <Dialog open onClose={onClose} size="md" title={`Request ${refOf(req)}`} description={`Submitted ${fmtDateTime(req.submittedAt)}`}
+    <Dialog open onClose={onClose} size="md" title={`Request ${refOf(req)}`} description={`Submitted ${formatDateTime(req.submittedAt)}`}
       footer={pending ? <>
         <Button variant="danger" onClick={onReject}><X className="size-4" aria-hidden />Reject</Button>
         <Button variant="success" onClick={onApprove}><Check className="size-4" aria-hidden />Approve</Button>
@@ -127,6 +127,7 @@ function RequestFieldBadges({ fields }) {
 export default function Requests() {
   const { requestsTick } = useStore()
   const [params, setParams] = useSearchParams()
+  const [selectedRequestId, setSelectedRequestId] = useState(params.get('request'))
   const [q, setQ] = useState('')
   const [status, setStatus] = useState(STATUSES.includes(params.get('status')) ? params.get('status') : 'all')
   const [range, setRange] = useState({ from: '', to: '' })
@@ -138,7 +139,7 @@ export default function Requests() {
   const [rejecting, setRejecting] = useState(null)
   const search = useDebounced(q.trim())
   useEffect(() => { document.title = 'Change Requests · Flux One Super Admin' }, [])
-  useEffect(() => { if (params.has('status')) setParams({}, { replace: true }) }, []) // eslint-disable-line
+  useEffect(() => { if (params.has('status') || params.has('request')) setParams({}, { replace: true }) }, []) // eslint-disable-line
 
   const path = useMemo(() => {
     const p = new URLSearchParams({ page, limit: perPage })
@@ -154,6 +155,14 @@ export default function Requests() {
   useEffect(() => { if (requestsTick) reload() }, [requestsTick]) // eslint-disable-line
 
   const items = data?.items || []
+  useEffect(() => {
+    if (!selectedRequestId || !data) return
+    const selected = items.find((request) => String(request.id) === selectedRequestId)
+    if (selected) {
+      setViewing(selected)
+      setSelectedRequestId(null)
+    }
+  }, [data, items, selectedRequestId])
   const counts = data?.counts || { pending: 0, approved: 0, rejected: 0, cancelled: 0 }
   const countOf = (s) => (s === 'all' ? counts.pending + counts.approved + counts.rejected + counts.cancelled : counts[s])
   const total = data?.pagination?.total ?? 0
@@ -212,7 +221,7 @@ export default function Requests() {
                 </div>
               </div>
               <p className="mt-2 text-xs break-words text-muted-foreground">{request.adminEmail}</p>
-              <p className="mt-1 text-xs text-muted-foreground">{fmtDateTime(request.submittedAt)}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{formatDateTime(request.submittedAt)}</p>
               <div className="mt-2 flex flex-wrap gap-1"><RequestFieldBadges fields={request.fields} /></div>
               <div className="mt-2 flex justify-end border-t border-border pt-2"><RowActions {...requestActions(request)} /></div>
             </DataCard>
@@ -230,7 +239,7 @@ export default function Requests() {
                         <TableCell><button type="button" onClick={() => setViewing(r)} className="tnum rounded-md font-mono text-[13px] font-semibold whitespace-nowrap transition-colors hover:text-primary hover:underline">{refOf(r)}</button></TableCell>
                         <TableCell><Link to={`/accounts/${r.companyRef || r.companyId}`} className="flex items-center gap-3 rounded-lg hover:text-primary"><CompanyAvatar name={r.companyName} fallbackSrc={r.adminImage} /><span className="font-semibold">{r.companyName}</span></Link></TableCell>
                         <TableCell className="hidden max-w-[220px] truncate text-muted-foreground xl:table-cell" title={r.adminEmail}>{r.adminEmail}</TableCell>
-                        <TableCell className="tnum hidden whitespace-nowrap text-muted-foreground md:table-cell">{fmtDateTime(r.submittedAt)}</TableCell>
+                        <TableCell className="tnum hidden whitespace-nowrap text-muted-foreground md:table-cell">{formatDateTime(r.submittedAt)}</TableCell>
                         <TableCell className="hidden sm:table-cell"><div className="flex flex-wrap gap-1"><RequestFieldBadges fields={r.fields} /></div></TableCell>
                         <TableCell><StatusBadge status={cap(r.status)} /></TableCell>
                         <TableCell sticky><RowActions {...requestActions(r)} /></TableCell>

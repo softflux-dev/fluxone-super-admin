@@ -7,9 +7,10 @@ import { Ban, Building2, CheckCircle2, ClipboardCheck, Clock, Plus, RefreshCw, T
 import { useStore, fieldLabel } from '@/store'
 import { useFetch } from '@/lib/api'
 import { Button } from '@/components/ui/Button'
+import { RowActions } from '@/components/shared/RowActions'
 import { EmptyState, PageHeader, StatusBadge } from '@/components/ui/misc'
 import { Reveal } from '@/components/ui/Reveal'
-import { fmtDate, fmtDateTime } from '@/lib/utils'
+import { fmtDate, formatDateTime } from '@/lib/utils'
 
 const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1)
 
@@ -35,7 +36,7 @@ export default function Dashboard() {
         <PageHeader
           eyebrow={new Intl.DateTimeFormat('en-GB', { dateStyle: 'full' }).format(now)}
           title={`${greeting}, ${profile.name}`}
-          description={pendingCount > 0 ? `${pendingCount} change request${pendingCount === 1 ? ' is' : 's are'} waiting for your review.` : 'You are all caught up.'}
+          description={pendingCount === 0 ? 'You are all caught up.' : undefined}
         />
       </Reveal>
 
@@ -56,18 +57,19 @@ export default function Dashboard() {
               <Link to="/accounts" className="rounded-lg px-2 py-1 text-[13px] font-semibold text-primary transition-colors hover:bg-muted">View all</Link>
             </div>
             <div className="relative overflow-x-auto overscroll-x-contain">
-              <Table className="min-w-[520px]">
+              <Table className="min-w-[640px]">
                 <thead><tr>
-                  <TableHead className="px-5 py-3 sm:pl-6">Company</TableHead><TableHead className="hidden px-4 py-3 md:table-cell">Admin email</TableHead><TableHead className="px-4 py-3">Created</TableHead><TableHead className="px-4 py-3">Status</TableHead><TableHead className="px-5 py-3 sm:pr-6"><span className="sr-only">Action</span></TableHead>
+                  <TableHead className="px-5 py-3 sm:pl-6">Company</TableHead><TableHead className="hidden px-4 py-3 md:table-cell">Admin email</TableHead><TableHead className="px-4 py-3">Industry</TableHead><TableHead className="px-4 py-3">Created</TableHead><TableHead className="px-4 py-3">Status</TableHead><TableHead className="px-5 py-3 sm:pr-6"><span className="sr-only">Action</span></TableHead>
                 </tr></thead>
                 <tbody>
                   {recent.map((c) => (
                     <TableRow key={c.id}>
                       <TableCell className="px-5 py-3 sm:pl-6"><div className="flex items-center gap-3"><CompanyAvatar name={c.name} fallbackSrc={c.admin?.image} /><span><span className="block font-semibold">{c.name}</span><span className="block font-mono text-[11px] font-semibold tracking-wider text-accent-foreground">{c.ref}</span></span></div></TableCell>
                       <TableCell className="hidden max-w-[220px] truncate px-4 py-3 text-muted-foreground md:table-cell" title={c.admin.email}>{c.admin.email}</TableCell>
+                      <TableCell className="px-4 py-3 text-muted-foreground">{c.industry || '—'}</TableCell>
                       <TableCell className="tnum px-4 py-3 whitespace-nowrap text-muted-foreground">{fmtDate(c.createdAt)}</TableCell>
                       <TableCell className="px-4 py-3"><StatusBadge status={cap(c.status)} /></TableCell>
-                      <TableCell className="px-5 py-3 text-right sm:pr-6"><Button variant="soft" size="sm" onClick={() => navigate(`/accounts/${c.ref || c.id}`)} aria-label={`View ${c.name}`}>View</Button></TableCell>
+                      <TableCell className="px-5 py-3 text-right sm:pr-6"><RowActions subject={c.name} onView={() => navigate(`/accounts/${c.ref || c.id}`)} /></TableCell>
                     </TableRow>
                   ))}
                 </tbody>
@@ -83,10 +85,10 @@ export default function Dashboard() {
               <ul className="mt-3 -mx-2">
                 {pending.map((r) => (
                   <li key={r.id}>
-                    <Link to="/requests?status=pending" className="flex items-start gap-3 rounded-xl p-2.5 transition-colors duration-150 hover:bg-muted">
+                    <Link to={`/requests?status=pending&request=${encodeURIComponent(r.id)}`} className="flex items-start gap-3 rounded-xl p-2.5 transition-colors duration-150 hover:bg-muted">
                       <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl bg-muted text-foreground"><Clock className="size-4" aria-hidden /></span>
                       <span className="min-w-0"><span className="block truncate text-sm font-semibold">{r.companyName}</span>
-                        <span className="block truncate text-xs text-muted-foreground">{Object.keys(r.fields).map(fieldLabel).join(', ')} · {fmtDateTime(r.submittedAt)}</span></span>
+                        <span className="block truncate text-xs text-muted-foreground">{Object.keys(r.fields).map(fieldLabel).join(', ')} · {formatDateTime(r.submittedAt)}</span></span>
                     </Link>
                   </li>
                 ))}

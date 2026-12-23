@@ -10,7 +10,7 @@ import { Avatar, EmptyState, SkeletonRows, StatusBadge, Tabs, panelProps } from 
 import { parsePhone } from '@/components/ui/fields'
 import { BlockDialog, ErrorNote, ResendLinkDialog, toPayload } from '@/components/CompanyDialogs'
 import { CompanyFields, focusFirst, toForm, validate } from '@/components/CompanyFields'
-import { cn, fmtDate, fmtDateTime } from '@/lib/utils'
+import { cn, fmtDate, formatDateTime } from '@/lib/utils'
 
 const fmtPhone = (p) => { if (!p) return '—'; const x = parsePhone(p); return `${x.dial} ${x.national}` }
 const BY = { super_admin: 'Super Admin', company_admin: 'Company Admin' }
@@ -53,7 +53,7 @@ function Timeline({ id }) {
           <motion.li key={h.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, delay: Math.min(i, 8) * 0.04, ease: 'easeOut' }} className="relative flex gap-4 rounded-2xl p-2 pr-3 transition-colors duration-150 hover:bg-muted/50">
             <span className={cn('relative z-10 grid size-10 shrink-0 place-items-center rounded-full ring-4 ring-white', s.cls)}><s.icon className="size-[18px]" aria-hidden /></span>
             <div className="min-w-0 flex-1 pt-0.5">
-              <div className="flex flex-wrap items-baseline justify-between gap-x-4"><p className="text-sm font-semibold">{h.action}</p><p className="tnum flex items-center gap-1.5 text-xs text-muted-foreground"><Clock className="size-3" aria-hidden />{fmtDateTime(h.at)}</p></div>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4"><p className="text-sm font-semibold">{h.action}</p><p className="tnum flex items-center gap-1.5 text-xs text-muted-foreground"><Clock className="size-3" aria-hidden />{formatDateTime(h.at)}</p></div>
               <p className="text-xs text-muted-foreground">Done by {BY[h.by] || h.by}</p>
               {h.notes && <p className="mt-1 text-[13px] text-pretty text-zinc-700">{h.notes}</p>}
             </div>

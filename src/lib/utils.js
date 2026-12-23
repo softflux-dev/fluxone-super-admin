@@ -4,10 +4,10 @@ import { twMerge } from 'tailwind-merge'
 export const cn = (...inputs) => twMerge(clsx(inputs))
 
 const date = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
-const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })
+const time = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })
 
 export const fmtDate = (iso) => date.format(new Date(iso))
-export const fmtDateTime = (iso) => `${date.format(new Date(iso))} · ${time.format(new Date(iso))}`
+export const formatDateTime = (iso) => `${date.format(new Date(iso))} · ${time.format(new Date(iso))}`
 
 export const initials = (name = '') =>
   name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase()
