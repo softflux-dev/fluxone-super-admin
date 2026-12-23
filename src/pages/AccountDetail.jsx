@@ -207,7 +207,7 @@ export default function AccountDetail() {
         <p role="status" className="flex items-start gap-3 rounded-xl bg-muted p-4 text-sm"><Ban className="mt-0.5 size-4 shrink-0" aria-hidden /><span><b>Blocked.</b> {company.blockedReason}</span></p>
       )}
 
-      <Tabs id="detail" value={tab} onChange={setTab} tabs={[{ key: 'overview', label: 'Overview', icon: Building2 }, { key: 'subscription', label: 'Subscription', icon: Layers }, { key: 'history', label: 'History', icon: History }]} />
+      <Tabs id="detail" value={tab} onChange={setTab} tabs={[{ key: 'overview', label: 'Overview', icon: Building2 }, { key: 'subscription', label: 'Subscription', icon: Layers }, { key: 'history', label: 'History', icon: History }]} className="mb-4" />
 
       <div {...panelProps('detail', tab)}>
         {tab === 'overview' && (editing && v ? (

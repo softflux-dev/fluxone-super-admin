@@ -1,4 +1,4 @@
-import { Ban, Check, Eye, Pencil, Send, Unlock, X } from 'lucide-react'
+import { Ban, Check, Eye, Filter, Pencil, Send, Unlock, X } from 'lucide-react'
 import { SurfaceCard } from '@/components/shared/SurfaceCard'
 import { Menu } from '@/components/ui/Menu'
 import { cn } from '@/lib/utils'
@@ -39,7 +39,12 @@ export const stickyTd = cn(cell, 'sticky right-0 z-[1] bg-card text-right whites
 
 // Filter bar above a table card (search, segmented status, dates).
 export function FilterBar({ children }) {
-  return <div className="surface mb-4 flex flex-col gap-3 p-3.5 lg:flex-row lg:flex-wrap lg:items-center">{children}</div>
+  return (
+    <div className="surface mb-4 flex flex-col gap-3 p-3.5 lg:flex-row lg:flex-wrap lg:items-center">
+      <span className="hidden items-center gap-1.5 text-xs font-semibold text-muted-foreground lg:inline-flex"><Filter className="size-4" aria-hidden />Filters</span>
+      {children}
+    </div>
+  )
 }
 
 export function DataCard({ children }) {

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { FilePlus2, FilterX, Receipt, SearchX, Settings } from 'lucide-react'
+import { Ban, BadgeCheck, Bell, FilePlus2, FilterX, Receipt, SearchX, Settings, Undo2 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { SearchInput } from '@/components/ui/SearchInput'
 import { SelectField, TextField } from '@/components/ui/fields'
@@ -9,6 +9,7 @@ import {
   BillingSettingsDialog, CancelInvoiceDialog, InvoiceDetailDialog, ManualInvoiceDialog, MarkPaidDialog, MarkUnpaidDialog,
 } from '@/components/subscriptions/InvoiceDialogs'
 import { useStore } from '@/store'
+import { download } from '@/lib/api'
 import { useCompanies } from '@/lib/useCompanies'
 import { useBilling, billing } from '@/lib/billingStore'
 import { BillingAuditLog } from '@/components/subscriptions/BillingAuditLog'
@@ -141,10 +142,10 @@ export default function InvoicesPage() {
                     <RowActions subject={inv.id}
                       onView={() => setDialog({ kind: 'view', invoice: inv })}
                       extra={[
-                        OPEN.includes(inv.status) && { label: 'Mark as paid', onSelect: () => setDialog({ kind: 'paid', invoice: inv }) },
-                        inv.status === 'Paid' && { label: 'Mark as unpaid', onSelect: () => setDialog({ kind: 'unpaid', invoice: inv }) },
-                        OPEN.includes(inv.status) && { label: 'Send reminder', onSelect: async () => { const err = await billing.sendReminder(inv.id); if (err) toast('error', err); else toast('success', 'Reminder sent to the Company Admin.') } },
-                        !['Paid', 'Cancelled'].includes(inv.status) && { label: 'Cancel invoice', onSelect: () => setDialog({ kind: 'cancel', invoice: inv }) },
+                        OPEN.includes(inv.status) && { label: 'Mark as paid', icon: BadgeCheck, onSelect: () => setDialog({ kind: 'paid', invoice: inv }) },
+                        inv.status === 'Paid' && { label: 'Mark as unpaid', icon: Undo2, onSelect: () => setDialog({ kind: 'unpaid', invoice: inv }) },
+                        OPEN.includes(inv.status) && { label: 'Send reminder', icon: Bell, onSelect: async () => { const err = await billing.sendReminder(inv.id); if (err) toast('error', err); else toast('success', 'Reminder sent to the Company Admin.') } },
+                        !['Paid', 'Cancelled'].includes(inv.status) && { label: 'Cancel invoice', icon: Ban, onSelect: () => setDialog({ kind: 'cancel', invoice: inv }) },
                       ].filter(Boolean)} />
                   </td>
                 </tr>
@@ -159,7 +160,7 @@ export default function InvoicesPage() {
       </TableCard>
       </>}
 
-      {dialog?.kind === 'view' && <InvoiceDetailDialog invoice={dialog.invoice} companyName={companyName(dialog.invoice.companyId)} onClose={() => setDialog(null)} onDownload={() => toast('info', `${dialog.invoice.id}.pdf is ready. (PDF generation is not connected yet.)`)} />}
+      {dialog?.kind === 'view' && <InvoiceDetailDialog invoice={dialog.invoice} companyName={companyName(dialog.invoice.companyId)} onClose={() => setDialog(null)} onDownload={async () => { try { await download(`/super-admin/billing/invoices/${dialog.invoice.uid}/pdf`, `${dialog.invoice.id}.pdf`) } catch (e) { toast('error', e.message) } }} />}
       {dialog?.kind === 'paid' && <MarkPaidDialog invoice={dialog.invoice} onClose={() => setDialog(null)} onSubmit={(p) => act(() => billing.markPaid(dialog.invoice.id, p), `${dialog.invoice.id} marked as paid.`)} />}
       {dialog?.kind === 'unpaid' && <MarkUnpaidDialog invoice={dialog.invoice} onClose={() => setDialog(null)} onSubmit={(r) => act(() => billing.markUnpaid(dialog.invoice.id, r), `${dialog.invoice.id} is open again.`)} />}
       {dialog?.kind === 'cancel' && <CancelInvoiceDialog invoice={dialog.invoice} onClose={() => setDialog(null)} onSubmit={(r) => act(() => billing.cancelInvoice(dialog.invoice.id, r), `${dialog.invoice.id} cancelled.`)} />}

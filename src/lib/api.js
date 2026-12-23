@@ -46,6 +46,26 @@ async function request(method, path, body) {
   throw new ApiError(json?.error || 'Something went wrong. Please try again.', res.status, json?.code)
 }
 
+// Downloads a file (e.g. an invoice PDF) with the session token and saves it.
+export async function download(path, filename) {
+  const token = tokenStore.get()
+  let res
+  try {
+    res = await fetch(`${BASE}${path}`, { headers: token ? { authorization: `Bearer ${token}` } : {}, cache: 'no-store' })
+  } catch {
+    throw new ApiError('Cannot reach the server. Check your connection and try again.')
+  }
+  if (!res.ok) throw new ApiError('The file could not be downloaded. Please try again.', res.status)
+  const url = URL.createObjectURL(await res.blob())
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
 export const api = {
   get: (p) => request('GET', p),
   post: (p, b) => request('POST', p, b ?? {}),

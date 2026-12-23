@@ -55,6 +55,7 @@ export function PageHeader({ title, description, actions, eyebrow, className }) 
 }
 
 /* Sliding-indicator tabs (indicator travels between tabs) */
+// Underline tabs with an icon, the same style as the Inventory control page.
 export function Tabs({ id, tabs, value, onChange, className }) {
   const onKey = (e) => {
     const i = tabs.findIndex((t) => t.key === value)
@@ -62,21 +63,24 @@ export function Tabs({ id, tabs, value, onChange, className }) {
     if (next) { e.preventDefault(); onChange(next.key); document.getElementById(`${id}-tab-${next.key}`)?.focus() }
   }
   return (
-    <div role="tablist" onKeyDown={onKey} className={cn('inline-flex gap-1 rounded-xl bg-muted p-1', className)}>
+    <div role="tablist" onKeyDown={onKey} className={cn('flex flex-wrap gap-1 border-b border-border pb-px', className)}>
       {tabs.map((t) => {
         const on = t.key === value
+        const Icon = t.icon
         return (
           <button key={t.key} id={`${id}-tab-${t.key}`} role="tab" type="button" aria-selected={on} aria-controls={`${id}-panel`} tabIndex={on ? 0 : -1}
             onClick={() => onChange(t.key)}
-            className={cn('relative flex h-9 items-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors duration-150', on ? 'bg-card text-foreground font-bold shadow-xs' : 'text-muted-foreground hover:text-foreground')}>
-            {on && <motion.span layoutId={`${id}-ind`} transition={{ type: 'spring', duration: 0.4, bounce: 0 }} className="absolute inset-0 rounded-xl bg-card shadow-xs" />}
-            <span className="relative flex items-center gap-2">{t.icon && <t.icon className="size-4" aria-hidden />}{t.label}</span>
+            className={cn('relative inline-flex cursor-pointer items-center gap-2 px-3 py-2.5 text-sm font-semibold transition-colors duration-200 sm:px-4', on ? 'text-foreground' : 'text-muted-foreground hover:text-foreground')}>
+            {Icon && <Icon className="size-4 shrink-0" strokeWidth={2} aria-hidden />}
+            <span>{t.label}</span>
+            {on && <motion.span layoutId={`${id}-ind`} transition={{ type: 'spring', duration: 0.4, bounce: 0 }} className="absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-primary" />}
           </button>
         )
       })}
     </div>
   )
 }
+
 export const panelProps = (id, value) => ({ role: 'tabpanel', id: `${id}-panel`, 'aria-labelledby': `${id}-tab-${value}` })
 
 /* Single-choice pill filter */

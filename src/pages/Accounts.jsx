@@ -185,7 +185,11 @@ export default function Accounts() {
         {data && <TablePagination page={page} perPage={perPage} total={total} onPage={setPage} onPerPage={(n) => { setPerPage(n); setPage(1) }} />}
       </TableCard>
 
-      <AddCompanyDialog open={adding} onClose={() => setAdding(false)} onCreated={() => { setPage(1); reload() }} />
+      <AddCompanyDialog open={adding} onClose={() => setAdding(false)} onCreated={(c, opts) => {
+        setPage(1)
+        reload()
+        if (opts?.customPlan) navigate(`/accounts/${c.id}?tab=subscription&custom=1`)
+      }} />
       <BlockDialog company={blockTarget} onClose={() => setBlockTarget(null)} onDone={reload} />
       <ResendLinkDialog company={resendTarget} onClose={() => setResendTarget(null)} onDone={reload} />
     </>

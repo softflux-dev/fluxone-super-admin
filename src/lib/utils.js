@@ -9,8 +9,8 @@ const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digi
 export const fmtDate = (iso) => date.format(new Date(iso))
 export const fmtDateTime = (iso) => `${date.format(new Date(iso))} · ${time.format(new Date(iso))}`
 
-export const initials = (name = '') =>
-  name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase()
+export const initials = (name) =>
+  String(name || '').split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase()
 
 export const isEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v).trim())
 

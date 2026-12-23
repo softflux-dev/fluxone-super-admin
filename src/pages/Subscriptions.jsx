@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Building2, Plus, SearchX } from 'lucide-react'
+import { Building2, Layers, Plus, SearchX, SlidersHorizontal } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { SearchInput } from '@/components/ui/SearchInput'
 import { Dialog } from '@/components/ui/Dialog'
@@ -68,11 +68,16 @@ export default function SubscriptionsPage() {
         description="Define the tiers companies can subscribe to, and the limits each one allows."
         actions={isTiersTab && <Button onClick={() => setEditor({ tier: null })}><Plus className="size-4" aria-hidden />Create tier</Button>} />
 
-      <Tabs id="sub-tabs" value={tab} onChange={setTab} tabs={[{ key: 'tiers', label: 'Tiers' }, { key: 'custom', label: 'Custom tiers' }]} className="mb-4" />
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <Tabs id="sub-tabs" value={tab} onChange={setTab} tabs={[{ key: 'tiers', label: 'Tiers', icon: Layers }, { key: 'custom', label: 'Custom tiers', icon: SlidersHorizontal }]} />
+        <div className="w-full sm:w-64">
+          <SearchInput label={isTiersTab ? 'Search tiers' : 'Search tiers or companies'} value={q} onChange={setQ} placeholder={isTiersTab ? 'Search tiers' : 'Search tiers or companies'} />
+        </div>
+      </div>
 
       <div {...panelProps('sub-tabs', tab)}>
         <FilterBar>
-          <SearchInput label="Search tiers" value={q} onChange={setQ} placeholder={isTiersTab ? 'Search tiers' : 'Search tiers or companies'} />
+
           <div className="max-w-full overflow-x-auto overscroll-x-contain">
             <Segmented id="sub-status" label="Filter by status" value={status} onChange={setStatus}
               options={[{ value: 'all', label: 'All' }, { value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }]} />

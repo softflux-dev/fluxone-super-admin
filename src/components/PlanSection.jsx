@@ -43,31 +43,57 @@ function UsageBar({ used, limit }) {
   )
 }
 
+// Local date and time helpers. The server checks the real dates; these only guide the form.
+const pad = (n) => String(n).padStart(2, '0')
+const localNow = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}` }
+const localToday = () => localNow().slice(0, 10)
+const zoneName = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'local time'
+
+// Change plan. A paid plan can change next billing cycle (default), immediately, or at a chosen future time
+// no later than the next billing date. The amounts shown here are a preview; the server calculates the real ones.
 function ChangePlanDialog({ company, state, onClose }) {
-  const plan = planFor(state, company.id)
+  const plan = planFor(state, company.ref || company.id)
+  const paid = Boolean(plan) && plan.price > 0
   const options = [
     ...activeStandardTiers(state.tiers),
     ...state.tiers.filter((t) => t.kind === 'custom' && t.companyId === company.id && t.status === 'active'),
   ]
   const [tierId, setTierId] = useState('')
+  const [option, setOption] = useState('next')
+  const [when, setWhen] = useState('')
   const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
   const next = options.find((t) => t.id === tierId)
-  // Spec: a plan change takes effect from the next billing cycle. A company with no plan starts now.
-  const effective = plan?.nextBillingDate ?? BILLING_TODAY
+  const nextDate = plan?.nextBillingDate || null
+  const currency = state.settings.billingCurrency
+  const money = (n) => formatMoney(n, currency)
+  const diff = next && plan ? next.price - plan.price : 0
+  const effective = !paid || option === 'now' ? localToday() : option === 'chosen' ? when.slice(0, 10) : nextDate || localToday()
+  const chosenProblem = option !== 'chosen' ? '' : !when ? 'Choose a date and time.'
+    : when <= localNow() ? 'The chosen time must be in the future.'
+    : nextDate && when.slice(0, 10) > nextDate ? `The chosen date cannot be later than the next billing date (${day(nextDate)}).` : ''
   const warnings = next && plan ? overLimitWarnings(plan.usage, next.limits) : []
+  const adjustmentText = !paid || option === 'next' || !next ? null
+    : diff > 0 ? `Upgrade: ${money(diff)} is invoiced for the difference.`
+    : diff < 0 ? `Downgrade: ${money(-diff)} is kept as credit and applied to the next invoice. Nothing is refunded.`
+    : 'Same price: no adjustment.'
   const submit = async (e) => {
     e.preventDefault()
     if (!next) return setError('Choose the new plan.')
-    const err = await billing.assignPlan(company.id, next.id)
+    if (chosenProblem) return setError(chosenProblem)
+    const payload = !paid || option === 'next' ? {} : option === 'now' ? { immediate: true } : { startsAt: new Date(when).toISOString() }
+    setSaving(true)
+    const err = await billing.assignPlan(company.id, next.id, payload)
+    setSaving(false)
     if (err) return setError(err)
     onClose(next, effective)
   }
   return (
     <Dialog open onClose={() => onClose()} size="md" title="Change plan"
-      description={plan ? 'The change takes effect from the next billing cycle. Nothing is removed.' : 'No plan is assigned yet. This plan starts now.'}
+      description={plan ? 'Choose when the change takes effect. Nothing is removed.' : 'No plan is assigned yet. This plan starts now.'}
       footer={<>
         <Button variant="secondary" onClick={() => onClose()}>Cancel</Button>
-        <Button type="submit" form="change-plan-form" disabled={!next}>Confirm change</Button>
+        <Button type="submit" form="change-plan-form" disabled={!next || saving}>{saving ? 'Saving…' : 'Confirm change'}</Button>
       </>}>
       <form id="change-plan-form" onSubmit={submit} noValidate className="space-y-5">
         <SelectField label="New plan" required value={tierId} onChange={(e) => { setTierId(e.target.value); setError('') }} error={error}>
@@ -75,11 +101,36 @@ function ChangePlanDialog({ company, state, onClose }) {
           {options.map((t) => <option key={t.id} value={t.id}>{t.name}{t.kind === 'custom' ? ' (custom)' : ''}</option>)}
         </SelectField>
 
+        {paid && (
+          <fieldset className="space-y-2">
+            <legend className="mb-2 text-sm font-semibold">When does it take effect?</legend>
+            {[
+              ['next', 'Next billing cycle', nextDate ? `From ${day(nextDate)}. No charge now.` : 'From the next billing date. No charge now.'],
+              ['now', 'Immediately', 'Starts now. The price difference is settled now.'],
+              ['chosen', 'Chosen date and time', `Up to ${nextDate ? day(nextDate) : 'the next billing date'}. Times are in ${zoneName()}.`],
+            ].map(([value, label, hint]) => (
+              <label key={value} className="flex cursor-pointer items-start gap-3 rounded-xl border border-border p-3">
+                <input type="radio" name="change-option" value={value} checked={option === value} onChange={() => { setOption(value); setError('') }} className="mt-1" />
+                <span><span className="block text-sm font-semibold">{label}</span><span className="block text-xs text-muted-foreground">{hint}</span></span>
+              </label>
+            ))}
+            {option === 'chosen' && (
+              <div className="pt-1">
+                <label htmlFor="change-when" className="mb-1.5 block text-sm font-semibold">Date and time</label>
+                <input id="change-when" type="datetime-local" value={when} min={localNow()} max={nextDate ? `${nextDate}T23:59` : undefined}
+                  onChange={(e) => { setWhen(e.target.value); setError('') }} className="h-10 w-full rounded-xl border border-border bg-background px-3 text-sm" />
+                {chosenProblem && <p className="mt-1.5 text-xs text-destructive">{chosenProblem}</p>}
+              </div>
+            )}
+          </fieldset>
+        )}
+
         {next && (
           <div className="space-y-4">
             <dl className="grid gap-3 rounded-xl border border-border p-4 text-sm sm:grid-cols-2">
-              <div><dt className="text-xs text-muted-foreground">Price</dt><dd className="font-semibold">{next.price === 0 ? 'Free' : `${formatMoney(next.price, state.settings.billingCurrency)} / ${next.billingCycle}`}</dd></div>
-              <div><dt className="text-xs text-muted-foreground">Takes effect</dt><dd className="font-semibold">{day(effective)}</dd></div>
+              <div><dt className="text-xs text-muted-foreground">Price</dt><dd className="font-semibold">{next.price === 0 ? 'Free' : `${money(next.price)} / ${next.billingCycle}`}</dd></div>
+              <div><dt className="text-xs text-muted-foreground">Takes effect</dt><dd className="font-semibold">{option === 'chosen' && when ? fmtDate(when) : day(effective)}</dd></div>
+              {adjustmentText && <div className="sm:col-span-2"><dt className="text-xs text-muted-foreground">Price adjustment</dt><dd className="font-semibold">{adjustmentText}</dd></div>}
             </dl>
             <ul className="grid gap-1.5 text-sm sm:grid-cols-2">
               {LIMIT_FIELDS.filter((f) => next.limits[f.key]).map((f) => (
@@ -106,7 +157,7 @@ function ChangePlanDialog({ company, state, onClose }) {
 // The Subscription tab on a B2B account: current plan, usage, change plan, custom tier, history.
 export function SubscriptionTab({ company, chooseOnOpen = false, onChooseOpened }) {
   const state = useBilling()
-  const plan = planFor(state, company.id)
+  const plan = planFor(state, company.ref || company.id)
   const pendingTier = plan?.pending ? state.tiers.find((t) => t.id === plan.pending.tierId) : null
   const [changing, setChanging] = useState(false)
   const [choosing, setChoosing] = useState(chooseOnOpen)
@@ -139,12 +190,18 @@ export function SubscriptionTab({ company, chooseOnOpen = false, onChooseOpened 
             </dl>
             {pendingTier && (
               <p role="status" className="mt-4 rounded-xl bg-muted p-3 text-sm">
-                Scheduled: {pendingTier.name} from {day(plan.pending.effectiveOn)}.
+                Scheduled: {pendingTier.name} from {day(plan.pending.effectiveOn)}.{' '}
+                <Button variant="secondary" size="sm" onClick={async () => {
+                  const err = await billing.cancelScheduledChange(company.id)
+                  setNotice(err || 'Scheduled change cancelled. The current plan continues.')
+                }}>Cancel scheduled change</Button>
               </p>
             )}
           </>
         ) : (
-          <EmptyState icon={Layers} title="No plan assigned" body="Assign a plan to set this company's limits." />
+          state.error
+            ? <EmptyState icon={Layers} title="Could not load the plan" body={state.error} />
+            : <EmptyState icon={Layers} title="No plan assigned" body="Assign a plan to set this company's limits." />
         )}
       </section>
 

@@ -243,8 +243,12 @@ export const billing = {
   },
 
   // The effective date is not sent: a paid plan always starts at the next billing date (D7).
-  assignPlan(companyId, tierId) {
-    return run(() => api.post(`/super-admin/billing/companies/${companyId}/plan`, { tierId }))
+  cancelScheduledChange(companyId) {
+    return run(() => api.post(`/super-admin/billing/companies/${companyId}/plan/cancel-scheduled`, {}))
+  },
+
+  assignPlan(companyId, tierId, options = {}) {
+    return run(() => api.post(`/super-admin/billing/companies/${companyId}/plan`, { tierId, ...options }))
   },
 
   createCustomTier(companyId, payload, assignNow) {
