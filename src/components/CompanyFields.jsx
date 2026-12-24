@@ -5,9 +5,11 @@ import { isEmail } from '@/lib/utils'
 
 export const emptyForm = { name: '', industry: '', currency: '', description: '', country: '', state: '', city: '', address: '', adminName: '', adminEmail: '', adminPhone: '', adminDesignation: '' }
 
+const fieldText = (value) => typeof value === 'string' ? value : ''
+
 export const toForm = (c) => ({
-  name: c.name, industry: c.industry, currency: c.currency || '', description: c.description || '', country: c.country || '', state: c.state || '', city: c.city || '', address: c.address || '',
-  adminName: c.admin.name, adminEmail: c.admin.email, adminPhone: c.admin.phone || '', adminDesignation: c.admin.designation || '',
+  name: fieldText(c.name), industry: fieldText(c.industry), currency: c.currency || '', description: c.description || '', country: c.country || '', state: c.state || '', city: c.city || '', address: c.address || '',
+  adminName: fieldText(c.admin?.name), adminEmail: fieldText(c.admin?.email), adminPhone: fieldText(c.admin?.phone), adminDesignation: fieldText(c.admin?.designation),
 })
 
 export const fromForm = (v) => ({

@@ -148,8 +148,8 @@ export default function AccountDetail() {
   }
   if (!company) return <div className="space-y-6" aria-busy="true" aria-label="Loading company"><div className="surface h-28 animate-pulse" /><div className="surface h-72 animate-pulse" /></div>
 
-  const a = company.admin
   const current = toForm(company)
+  const a = { ...company.admin, name: current.adminName, email: current.adminEmail, phone: current.adminPhone, designation: current.adminDesignation }
   const emailChanged = v && current.adminEmail.trim().toLowerCase() !== v.adminEmail.trim().toLowerCase()
   const blocked = company.status === 'blocked'
   const startEdit = () => { setV(toForm(company)); setErrors({}); setServerError(''); setEditing(true) }
@@ -192,7 +192,7 @@ export default function AccountDetail() {
         </div>
         <div className="flex w-full flex-wrap gap-2 xl:w-auto">
           {!editing && tab === 'overview' && <Button variant="secondary" onClick={startEdit}><Pencil className="size-4" aria-hidden />Edit</Button>}
-          {!company.passwordSet && <Button variant="secondary" onClick={() => setResendTarget(company)}><Send className="size-4" aria-hidden />Resend password link</Button>}
+          {a.id && a.email && !company.passwordSet && <Button variant="secondary" onClick={() => setResendTarget(company)}><Send className="size-4" aria-hidden />Resend password link</Button>}
           <Button variant={blocked ? 'success' : 'block'} onClick={() => setBlockTarget(company)}>
             {blocked ? <><ShieldCheck className="size-4" aria-hidden />Unblock</> : <><Ban className="size-4" aria-hidden />Block</>}
           </Button>
@@ -211,7 +211,7 @@ export default function AccountDetail() {
             <div id="edit-company-error" tabIndex={-1} className="outline-none"><ErrorNote>{serverError}</ErrorNote></div>
             <div className="surface space-y-5 p-5 sm:p-6">
               <CompanyImageField id="company-admin-photo" label="Company admin photo" action="Choose photo" draft={adminPhoto} busy={busy}>
-                <Avatar name={a.name} src={adminPhoto.preview || publicAssetUrl(a.image)} className="size-14 rounded-full" />
+                <Avatar name={a.name || company.name} src={adminPhoto.preview || publicAssetUrl(a.image)} className="size-14 rounded-full" />
               </CompanyImageField>
               <CompanyFields v={v} onChange={(n) => { setV(n); setErrors({}); setServerError('') }} errors={errors} current={current} disabled={busy} /></div>
             {emailChanged && (
@@ -239,7 +239,7 @@ export default function AccountDetail() {
               </dl>
             </section>
             <section className="surface p-5 sm:p-6" aria-labelledby="ad-h">
-              <div className="flex items-center gap-3"><Avatar name={a.name} src={publicAssetUrl(a.image)} size="sm" /><h2 id="ad-h" className="text-base font-semibold">Company admin</h2></div>
+              <div className="flex items-center gap-3"><Avatar name={a.name || company.name} src={publicAssetUrl(a.image)} size="sm" /><h2 id="ad-h" className="text-base font-semibold">Company admin</h2></div>
               <dl className="mt-2 divide-y divide-border/70">
                 <Info2 icon={UserRound} label="Admin ID"><span className="font-mono text-xs font-semibold tracking-wider">{a.ref || '—'}</span></Info2>
                 <Info2 icon={UserRound} label="Name">{a.name}</Info2>
@@ -247,7 +247,7 @@ export default function AccountDetail() {
                 <Info2 icon={Phone} label="Phone">{fmtPhone(a.phone)}</Info2>
                 <Info2 icon={Briefcase} label="Designation">{a.designation}</Info2>
                 <Info2 icon={KeyRound} label="Password">
-                  {company.passwordSet ? 'Set by the Company Admin' : <span className="inline-flex items-center gap-1.5 rounded-md bg-muted px-2 py-0.5 text-xs font-semibold">Awaiting — set-password link not used yet</span>}
+                  {!a.id ? '—' : company.passwordSet ? 'Set by the Company Admin' : <span className="inline-flex items-center gap-1.5 rounded-md bg-muted px-2 py-0.5 text-xs font-semibold">Awaiting — set-password link not used yet</span>}
                 </Info2>
               </dl>
             </section>
