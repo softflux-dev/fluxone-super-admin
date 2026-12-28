@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { FIELD_LABEL, seedProfile } from '@/lib/data'
 import { api, streamEvents, tokenStore } from '@/lib/api'
 
@@ -13,6 +13,9 @@ export function StoreProvider({ children }) {
   // Live counts pushed by the server; `requestsTick` bumps on every push so open lists refetch.
   const [counts, setCounts] = useState({ pending: 0 })
   const [requestsTick, setRequestsTick] = useState(0)
+  const [unseenRequestCount, setUnseenRequestCount] = useState(0)
+  const lastPendingCount = useRef(null)
+  const requestsViewed = useRef(false)
   const [toasts, setToasts] = useState([])
 
   const toast = useCallback((kind, message) => {
@@ -35,14 +38,34 @@ export function StoreProvider({ children }) {
   }, [toast])
 
   useEffect(() => {
-    if (!authed) return
+    if (!authed) {
+      lastPendingCount.current = null
+      requestsViewed.current = false
+      setUnseenRequestCount(0)
+      return
+    }
     const ctl = new AbortController()
-    streamEvents('/super-admin/events', (ev, d) => { if (ev === 'requests') { setCounts(d); setRequestsTick((n) => n + 1) } }, ctl.signal)
+    streamEvents('/super-admin/events', (ev, d) => {
+      if (ev !== 'requests') return
+      const previousPendingCount = lastPendingCount.current
+      if (previousPendingCount !== null && d.pending > previousPendingCount && !requestsViewed.current) {
+        const newRequests = d.pending - previousPendingCount
+        setUnseenRequestCount((n) => n + newRequests)
+      }
+      lastPendingCount.current = d.pending
+      setCounts(d)
+      setRequestsTick((n) => n + 1)
+    }, ctl.signal)
     return () => ctl.abort()
   }, [authed])
 
+  const setRequestsViewed = useCallback((viewed) => {
+    requestsViewed.current = viewed
+    if (viewed) setUnseenRequestCount(0)
+  }, [])
+
   const value = useMemo(() => ({
-    authed, booting, profile, requestsTick, toasts, toast, dismissToast,
+    authed, booting, profile, requestsTick, unseenRequestCount, setRequestsViewed, toasts, toast, dismissToast,
     pendingCount: counts.pending,
     setCounts,
     login: async (email, password) => {
@@ -56,7 +79,7 @@ export function StoreProvider({ children }) {
     // Email/password changes sign the user out on the server already.
     endSession: () => { tokenStore.clear(); setAuthed(false) },
     updateProfile: (p) => setProfile((x) => ({ ...x, ...p })),
-  }), [authed, booting, profile, counts, requestsTick, toasts, toast, dismissToast])
+  }), [authed, booting, profile, counts, requestsTick, unseenRequestCount, setRequestsViewed, toasts, toast, dismissToast])
 
   return <Store.Provider value={value}>{children}</Store.Provider>
 }

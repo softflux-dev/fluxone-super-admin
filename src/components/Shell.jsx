@@ -60,7 +60,7 @@ function SidebarAccount({ theme, onThemeChange, onSignOut }) {
 }
 
 function DesktopSidebar({ theme, onThemeChange, onSignOut }) {
-  const { pendingCount } = useStore()
+  const { unseenRequestCount } = useStore()
   return (
     <div className="flex h-full flex-col">
       <div className="px-5 pt-6 pb-5"><Logo /></div>
@@ -75,9 +75,9 @@ function DesktopSidebar({ theme, onThemeChange, onSignOut }) {
                 </motion.span>}
                 <n.icon className={cn('relative size-[18px] transition-transform duration-200 group-hover:scale-110', isActive && 'text-primary')} aria-hidden />
                 <span className="relative flex-1">{n.label}</span>
-                {n.badge && pendingCount > 0 && (
-                  <motion.span key={pendingCount} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', duration: 0.3, bounce: 0 }}
-                    className="tnum relative grid h-6 min-w-6 place-items-center rounded-full bg-primary px-1.5 text-xs font-bold text-primary-foreground" aria-label={`${pendingCount} pending`}>{pendingCount}</motion.span>
+                {n.badge && unseenRequestCount > 0 && (
+                  <motion.span key={unseenRequestCount} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', duration: 0.3, bounce: 0 }}
+                    className="tnum relative grid h-6 min-w-6 place-items-center rounded-full bg-primary px-1.5 text-xs font-bold text-primary-foreground" aria-label={`${unseenRequestCount} new`}>{unseenRequestCount}</motion.span>
                 )}
               </>
             )}
@@ -89,7 +89,7 @@ function DesktopSidebar({ theme, onThemeChange, onSignOut }) {
   )
 }
 function DrawerNavigation({ onNavigate }) {
-  const { pendingCount } = useStore()
+  const { unseenRequestCount } = useStore()
 
   return (
     <nav aria-label="Main" className="space-y-1.5 px-3">
@@ -106,8 +106,8 @@ function DrawerNavigation({ onNavigate }) {
         >
           <Icon className="size-[18px] shrink-0" aria-hidden />
           <span>{label}</span>
-          {badge && pendingCount > 0 && (
-            <span className="tnum ml-auto min-w-5 rounded-full bg-primary px-1 text-center text-[10px] leading-4 font-bold text-primary-foreground" aria-label={pendingCount + ' pending'}>{pendingCount}</span>
+          {badge && unseenRequestCount > 0 && (
+            <span className="tnum ml-auto min-w-5 rounded-full bg-primary px-1 text-center text-[10px] leading-4 font-bold text-primary-foreground" aria-label={unseenRequestCount + ' new'}>{unseenRequestCount}</span>
           )}
         </NavLink>
       ))}

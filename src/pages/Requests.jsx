@@ -173,7 +173,7 @@ function RequestFieldBadges({ fields }) {
 }
 
 export default function Requests() {
-  const { requestsTick } = useStore()
+  const { requestsTick, setRequestsViewed } = useStore()
   const [params, setParams] = useSearchParams()
   const [selectedRequestId, setSelectedRequestId] = useState(params.get('request'))
   const [q, setQ] = useState('')
@@ -186,6 +186,10 @@ export default function Requests() {
   const [approving, setApproving] = useState(null)
   const [rejecting, setRejecting] = useState(null)
   const search = useDebounced(q.trim())
+  useEffect(() => {
+    setRequestsViewed(true)
+    return () => setRequestsViewed(false)
+  }, [setRequestsViewed])
   useEffect(() => { document.title = 'Change Requests · Flux One Super Admin' }, [])
   useEffect(() => { if (params.has('status') || params.has('request')) setParams({}, { replace: true }) }, []) // eslint-disable-line
 
