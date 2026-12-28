@@ -6,6 +6,28 @@ const Store = createContext(null)
 export const useStore = () => useContext(Store)
 export const fieldLabel = (k) => FIELD_LABEL[k] || k
 
+const requestBadgeKey = (email) => `fluxone-super-admin-unseen-requests:${(email || 'default').trim().toLowerCase()}`
+
+function loadRequestBadge(email) {
+  const key = requestBadgeKey(email)
+  const raw = localStorage.getItem(key)
+  if (!raw) return { unseen: 0, pending: null }
+  try {
+    const saved = JSON.parse(raw)
+    return {
+      unseen: Number.isSafeInteger(saved.unseen) && saved.unseen > 0 ? saved.unseen : 0,
+      pending: Number.isSafeInteger(saved.pending) && saved.pending >= 0 ? saved.pending : null,
+    }
+  } catch {
+    localStorage.removeItem(key)
+    return { unseen: 0, pending: null }
+  }
+}
+
+function saveRequestBadge(email, unseen, pending) {
+  localStorage.setItem(requestBadgeKey(email), JSON.stringify({ unseen, pending }))
+}
+
 export function StoreProvider({ children }) {
   const [authed, setAuthed] = useState(false)
   const [booting, setBooting] = useState(() => !!tokenStore.get())
@@ -14,6 +36,7 @@ export function StoreProvider({ children }) {
   const [counts, setCounts] = useState({ pending: 0 })
   const [requestsTick, setRequestsTick] = useState(0)
   const [unseenRequestCount, setUnseenRequestCount] = useState(0)
+  const unseenRequestCountRef = useRef(0)
   const lastPendingCount = useRef(null)
   const requestsViewed = useRef(false)
   const [toasts, setToasts] = useState([])
@@ -41,28 +64,43 @@ export function StoreProvider({ children }) {
     if (!authed) {
       lastPendingCount.current = null
       requestsViewed.current = false
+      unseenRequestCountRef.current = 0
       setUnseenRequestCount(0)
       return
     }
+    const saved = loadRequestBadge(profile.email)
+    lastPendingCount.current = saved.pending
+    unseenRequestCountRef.current = saved.unseen
+    setUnseenRequestCount(saved.unseen)
+  }, [authed, profile.email])
+
+  useEffect(() => {
+    if (!authed) return
     const ctl = new AbortController()
     streamEvents('/super-admin/events', (ev, d) => {
       if (ev !== 'requests') return
       const previousPendingCount = lastPendingCount.current
-      if (previousPendingCount !== null && d.pending > previousPendingCount && !requestsViewed.current) {
-        const newRequests = d.pending - previousPendingCount
-        setUnseenRequestCount((n) => n + newRequests)
-      }
+      let unseen = unseenRequestCountRef.current
+      if (previousPendingCount !== null && d.pending > previousPendingCount && !requestsViewed.current)
+        unseen += d.pending - previousPendingCount
       lastPendingCount.current = d.pending
+      unseenRequestCountRef.current = unseen
+      setUnseenRequestCount(unseen)
+      saveRequestBadge(profile.email, unseen, d.pending)
       setCounts(d)
       setRequestsTick((n) => n + 1)
     }, ctl.signal)
     return () => ctl.abort()
-  }, [authed])
+  }, [authed, profile.email])
 
   const setRequestsViewed = useCallback((viewed) => {
     requestsViewed.current = viewed
-    if (viewed) setUnseenRequestCount(0)
-  }, [])
+    if (viewed) {
+      unseenRequestCountRef.current = 0
+      setUnseenRequestCount(0)
+      saveRequestBadge(profile.email, 0, lastPendingCount.current)
+    }
+  }, [profile.email])
 
   const value = useMemo(() => ({
     authed, booting, profile, requestsTick, unseenRequestCount, setRequestsViewed, toasts, toast, dismissToast,
