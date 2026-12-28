@@ -3,7 +3,7 @@ import { Dialog } from '@/components/ui/Dialog'
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
-import { Building2, ClipboardCheck, LayoutDashboard, LogOut, Menu as MenuIcon, Moon, Settings, Sun, X } from 'lucide-react'
+import { Building2, ClipboardCheck, CreditCard, LayoutDashboard, LogOut, Menu as MenuIcon, Moon, Receipt, Settings, Sun, X } from 'lucide-react'
 import { useStore } from '@/store'
 import { Logo } from '@/components/Logo'
 import { Avatar, Toasts } from '@/components/ui/misc'
@@ -14,9 +14,11 @@ const NAV = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/accounts', label: 'B2B Accounts', icon: Building2 },
   { to: '/requests', label: 'Change Requests', icon: ClipboardCheck, badge: true },
+  { to: '/subscriptions', label: 'Subscriptions', icon: CreditCard },
+  { to: '/invoices', label: 'Invoices', icon: Receipt },
   { to: '/settings', label: 'Settings', icon: Settings },
 ]
-const TITLES = { '/': 'Dashboard', '/accounts': 'B2B Accounts', '/requests': 'Change Requests', '/settings': 'Settings' }
+const TITLES = { '/': 'Dashboard', '/accounts': 'B2B Accounts', '/requests': 'Change Requests', '/subscriptions': 'Subscriptions', '/invoices': 'Invoices', '/settings': 'Settings' }
 const THEME_KEY = 'fluxone-super-admin-theme'
 const TOOL_BUTTON = 'grid size-9 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground'
 

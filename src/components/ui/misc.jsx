@@ -15,6 +15,12 @@ const STATUS = {
   Rejected: { cls: NEGATIVE, icon: CircleX },
   Pending: { cls: 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-200', icon: Clock },
   Cancelled: { cls: 'border-slate-300 bg-slate-100 text-slate-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200', icon: Minus },
+  // Subscriptions and invoices
+  Paid: { cls: POSITIVE, icon: CheckCircle2 },
+  Unpaid: { cls: 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-200', icon: Clock },
+  Upcoming: { cls: 'border-slate-300 bg-slate-100 text-slate-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200', icon: Clock },
+  Overdue: { cls: NEGATIVE, icon: TriangleAlert },
+  Inactive: { cls: 'border-slate-300 bg-slate-100 text-slate-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200', icon: Minus },
 }
 
 export function StatusBadge({ status, className }) {
@@ -49,6 +55,7 @@ export function PageHeader({ title, description, actions, eyebrow, className }) 
 }
 
 /* Sliding-indicator tabs (indicator travels between tabs) */
+// Underline tabs with an icon, the same style as the Inventory control page.
 export function Tabs({ id, tabs, value, onChange, className }) {
   const onKey = (e) => {
     const i = tabs.findIndex((t) => t.key === value)
@@ -56,21 +63,24 @@ export function Tabs({ id, tabs, value, onChange, className }) {
     if (next) { e.preventDefault(); onChange(next.key); document.getElementById(`${id}-tab-${next.key}`)?.focus() }
   }
   return (
-    <div role="tablist" onKeyDown={onKey} className={cn('inline-flex gap-1 rounded-2xl bg-muted p-1', className)}>
+    <div role="tablist" onKeyDown={onKey} className={cn('flex flex-wrap gap-1 border-b border-border pb-px', className)}>
       {tabs.map((t) => {
         const on = t.key === value
+        const Icon = t.icon
         return (
           <button key={t.key} id={`${id}-tab-${t.key}`} role="tab" type="button" aria-selected={on} aria-controls={`${id}-panel`} tabIndex={on ? 0 : -1}
             onClick={() => onChange(t.key)}
-            className={cn('relative flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold transition-colors duration-150', on ? 'text-foreground' : 'text-muted-foreground hover:text-foreground')}>
-            {on && <motion.span layoutId={`${id}-ind`} transition={{ type: 'spring', duration: 0.4, bounce: 0 }} className="absolute inset-0 rounded-xl bg-white shadow-card" />}
-            <span className="relative flex items-center gap-2">{t.icon && <t.icon className="size-4" aria-hidden />}{t.label}</span>
+            className={cn('relative inline-flex cursor-pointer items-center gap-2 px-3 py-2.5 text-sm font-semibold transition-colors duration-200 sm:px-4', on ? 'text-foreground' : 'text-muted-foreground hover:text-foreground')}>
+            {Icon && <Icon className="size-4 shrink-0" strokeWidth={2} aria-hidden />}
+            <span>{t.label}</span>
+            {on && <motion.span layoutId={`${id}-ind`} transition={{ type: 'spring', duration: 0.4, bounce: 0 }} className="absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-primary" />}
           </button>
         )
       })}
     </div>
   )
 }
+
 export const panelProps = (id, value) => ({ role: 'tabpanel', id: `${id}-panel`, 'aria-labelledby': `${id}-tab-${value}` })
 
 /* Single-choice pill filter */
@@ -178,3 +188,47 @@ export function Toasts() {
     </div>
   )
 }
+
+export function Segmented({ id, label, options, value, onChange }) {
+  const onKey = (e) => {
+    const i = options.findIndex((o) => o.value === value)
+    const next = e.key === 'ArrowRight' ? options[(i + 1) % options.length] : e.key === 'ArrowLeft' ? options[(i - 1 + options.length) % options.length] : null
+    if (next) { e.preventDefault(); onChange(next.value); document.getElementById(`${id}-${next.value}`)?.focus() }
+  }
+  return (
+    <div role="radiogroup" aria-label={label} onKeyDown={onKey} className="inline-flex gap-1 rounded-xl bg-muted p-1">
+      {options.map((o) => {
+        const on = o.value === value
+        return (
+          <button key={o.value} id={`${id}-${o.value}`} role="radio" aria-checked={on} tabIndex={on ? 0 : -1} type="button" onClick={() => onChange(o.value)}
+            className={cn('relative h-9 rounded-lg px-3.5 text-[13px] font-semibold transition-colors duration-150', on ? 'text-foreground' : 'text-muted-foreground hover:text-foreground')}>
+            {on && <motion.span layoutId={`${id}-seg`} transition={{ type: 'spring', duration: 0.35, bounce: 0 }} className="absolute inset-0 rounded-lg bg-white shadow-card" />}
+            <span className="relative">{o.label}</span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+
+export function Pagination({ page, perPage, total, onPage, onPerPage, sizes = [8, 20, 50] }) {
+  const pages = Math.max(1, Math.ceil(total / perPage))
+  if (total <= Math.min(perPage, sizes[0])) return null
+  const from = (page - 1) * perPage + 1, to = Math.min(total, page * perPage)
+  const nav = 'grid size-10 place-items-center rounded-xl text-muted-foreground transition-[background-color,scale] duration-150 hover:bg-muted enabled:active:scale-[0.96] disabled:opacity-35'
+  return (
+    <nav aria-label="Pagination" className="flex items-center justify-between gap-3 border-t border-border px-4 py-3 sm:px-6">
+      <div className="flex items-center gap-3">
+        <p className="tnum text-[13px] text-muted-foreground">Showing <b className="font-semibold text-foreground">{from}–{to}</b> of {total}</p>
+        {onPerPage && <><label htmlFor="page-size" className="sr-only">Rows per page</label><select id="page-size" value={perPage} onChange={(e) => onPerPage(Number(e.target.value))} className="h-9 rounded-lg bg-muted px-2 text-[13px] font-semibold outline-none focus-visible:outline-2 focus-visible:outline-primary">{sizes.map((n) => <option key={n} value={n}>{n} / page</option>)}</select></>}
+      </div>
+      <div className="flex items-center gap-1">
+        <button className={nav} disabled={page <= 1} onClick={() => onPage(page - 1)} aria-label="Previous page"><ChevronLeft className="size-4" aria-hidden /></button>
+        <span className="tnum min-w-16 text-center text-[13px] font-semibold" aria-live="polite">{page} / {pages}</span>
+        <button className={nav} disabled={page >= pages} onClick={() => onPage(page + 1)} aria-label="Next page"><ChevronRight className="size-4" aria-hidden /></button>
+      </div>
+    </nav>
+  )
+}
+
