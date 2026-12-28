@@ -1,3 +1,4 @@
+import { AccountEmailSendButton, AccountEmailVerification, useAccountEmailVerification } from '@/components/shared/AccountEmailVerification'
 import { useEffect, useRef, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Ban, Mail, Send, ShieldCheck, TriangleAlert } from 'lucide-react'
@@ -37,6 +38,11 @@ export function AddCompanyDialog({ open, onClose, onCreated }) {
     shouldFocusError: false,
   })
   const v = watch()
+  const verification = useAccountEmailVerification({
+    open, endpoint: '/super-admin/email-verification',
+    data: { name: v.name.trim(), adminEmail: v.adminEmail.trim() },
+    email: v.adminEmail, ready: Boolean(v.name.trim()),
+  })
   const { errors, isSubmitting: busy, isSubmitted } = formState
   const fieldErrors = Object.fromEntries(Object.entries(errors).map(([key, error]) => [key, error.message]))
   useEffect(() => { if (open) reset() }, [open, reset])
@@ -54,7 +60,8 @@ export function AddCompanyDialog({ open, onClose, onCreated }) {
   }
   const submit = handleSubmit(async (data) => {
     try {
-      const c = await api.post('/super-admin/companies', data)
+      if (!verification.id) return
+      const c = await api.post('/super-admin/companies', { ...data, emailVerificationId: verification.id })
       toast('success', 'Company account created successfully.')
       onClose(); onCreated?.(c)
     } catch (err) {
@@ -66,7 +73,7 @@ export function AddCompanyDialog({ open, onClose, onCreated }) {
         setError('name', { type: 'server', message: duplicateCompany })
         return
       }
-      setError('root.server', { message: 'Unable to create company. Please try again.' })
+      setError('root.server', { message: err.code === 'ACCOUNT_EMAIL_VERIFICATION' ? err.message : 'Unable to create company. Please try again.' })
       document.getElementById('add-company-error')?.focus()
     }
   }, focusFirst)
@@ -75,11 +82,15 @@ export function AddCompanyDialog({ open, onClose, onCreated }) {
     <Dialog open={open} onClose={onClose} busy={busy} size="lg" title="Add company" description="Create a new company account and its Company Admin login."
       footer={<>
         <Button variant="secondary" onClick={onClose} disabled={busy}>Cancel</Button>
-        <Button type="submit" form="add-company" loading={busy}>{busy ? 'Creating…' : 'Create company'}</Button>
+        <Button type="submit" form="add-company" loading={busy} disabled={!verification.id}>{busy ? 'Creating…' : 'Create company'}</Button>
       </>}>
       <form id="add-company" onSubmit={submit} noValidate className="space-y-6 pt-1">
         <div id="add-company-error" tabIndex={-1} className="outline-none"><ErrorNote>{errors.root?.server?.message}</ErrorNote></div>
-        <CompanyFields v={v} onChange={change} errors={fieldErrors} disabled={busy} creating />
+        <CompanyFields
+          v={v} onChange={change} errors={fieldErrors} disabled={busy} creating
+          emailAction={<AccountEmailSendButton verification={verification} disabled={busy} />}
+          emailVerification={<AccountEmailVerification verification={verification} disabled={busy} />}
+        />
         <p className="flex items-start gap-3 rounded-2xl bg-accent/70 p-4 text-[13px] text-accent-foreground text-pretty">
           <Mail className="mt-0.5 size-4 shrink-0" aria-hidden />
           The Company Admin receives a welcome email with a secure link to set their own password. The link is valid for 72 hours. No password is created or shared.

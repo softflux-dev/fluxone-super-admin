@@ -41,15 +41,18 @@ export function FieldShell({ id, label, required, error, hint, children, classNa
 
 const describe = (id, error, hint) => (error ? `${id}-err` : hint ? `${id}-hint` : undefined)
 
-export function TextField({ label, error, hint, required, icon: Icon, className, labelExtra, id: idProp, ...props }) {
+export function TextField({ label, error, hint, required, icon: Icon, className, labelExtra, inputAction, id: idProp, ...props }) {
   const auto = useId(); const id = idProp || auto
+  const input = (
+    <div className={cn('relative', inputAction && 'min-w-0 flex-1')}>
+      {Icon && <Icon className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-zinc-400" aria-hidden />}
+      <input id={id} aria-invalid={!!error} aria-required={required || undefined} aria-describedby={describe(id, error, hint)}
+        className={cn(control, 'h-11 px-3.5', Icon && 'pl-10', error && invalid)} {...props} />
+    </div>
+  )
   return (
     <FieldShell {...{ id, label, required, error, hint, className, labelExtra }}>
-      <div className="relative">
-        {Icon && <Icon className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-zinc-400" aria-hidden />}
-        <input id={id} aria-invalid={!!error} aria-required={required || undefined} aria-describedby={describe(id, error, hint)}
-          className={cn(control, 'h-11 px-3.5', Icon && 'pl-10', error && invalid)} {...props} />
-      </div>
+      {inputAction ? <div className="flex items-center gap-2">{input}{inputAction}</div> : input}
     </FieldShell>
   )
 }

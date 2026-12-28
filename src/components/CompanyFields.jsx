@@ -62,7 +62,7 @@ function Mark({ on, children, className }) {
   )
 }
 
-export function CompanyFields({ v, onChange, errors = {}, highlight = {}, current = {}, adminOnly = false, disabled = false, creating = false }) {
+export function CompanyFields({ v, onChange, errors = {}, highlight = {}, current = {}, adminOnly = false, disabled = false, creating = false, emailVerification = null, emailAction = null }) {
   const set = (k) => (e) => onChange({ ...v, [k]: e.target.value })
   const country = COUNTRIES.find((c) => c.name === v.country)
   const states = country ? Object.keys(country.states) : []
@@ -114,7 +114,10 @@ export function CompanyFields({ v, onChange, errors = {}, highlight = {}, curren
       <Section icon={UserRound} title="Company admin">
         <Mark on={highlight.adminName}><TextField id="cf-adminName" label="Full name" required disabled={disabled} value={v.adminName} error={errors.adminName} hint={was('adminName')} placeholder="e.g. Ayesha Khan" autoComplete="off" onChange={set('adminName')} /></Mark>
         <Mark on={highlight.adminDesignation}><TextField id="cf-adminDesignation" label="Designation" disabled={disabled} value={v.adminDesignation} error={errors.adminDesignation} hint={was('adminDesignation')} placeholder="Owner, CEO, Director…" onChange={set('adminDesignation')} /></Mark>
-        <Mark on={highlight.adminEmail}><TextField id="cf-adminEmail" type="email" label="Login email" required disabled={disabled} value={v.adminEmail} error={errors.adminEmail} hint={was('adminEmail') || 'Used to sign in. Must be unique across the platform.'} placeholder="name@company.com" autoComplete="off" onChange={set('adminEmail')} /></Mark>
+        <div className="min-w-0 space-y-2">
+          <Mark on={highlight.adminEmail}><TextField id="cf-adminEmail" inputAction={emailAction} type="email" label="Login email" required disabled={disabled} value={v.adminEmail} error={errors.adminEmail} hint={was('adminEmail') || 'Used to sign in. Must be unique across the platform.'} placeholder="name@company.com" autoComplete="off" onChange={set('adminEmail')} /></Mark>
+          {emailVerification}
+        </div>
         <Mark on={highlight.adminPhone}><PhoneField id="cf-adminPhone" label="Phone number" strict={creating} disabled={disabled} value={v.adminPhone} error={errors.adminPhone} hint={was('adminPhone')} dialHint={country?.dial} onChange={(val) => onChange({ ...v, adminPhone: val })} /></Mark>
       </Section>
     </div>
