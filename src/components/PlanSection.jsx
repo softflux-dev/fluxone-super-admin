@@ -192,6 +192,11 @@ export function SubscriptionTab({ company, chooseOnOpen = false, onChooseOpened 
               <div><dt className="text-xs text-muted-foreground">Started</dt><dd className="mt-1 text-sm font-semibold">{day(plan.startedAt)}</dd></div>
               <div><dt className="text-xs text-muted-foreground">Next billing date</dt><dd className="mt-1 text-sm font-semibold">{plan.nextBillingDate ? day(plan.nextBillingDate) : '—'}</dd></div>
             </dl>
+            {plan?.pendingTierChange && (
+              <p role="status" className="mt-4 rounded-xl bg-muted p-3 text-sm">
+                Plan change from {day(plan.pendingTierChange.effectiveOn)}: {plan.pendingTierChange.lines}
+              </p>
+            )}
             {pendingTier && (
               <p role="status" className="mt-4 rounded-xl bg-muted p-3 text-sm">
                 Scheduled: {pendingTier.name} from {day(plan.pending.effectiveOn)}.{' '}

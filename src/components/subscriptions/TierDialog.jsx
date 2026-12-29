@@ -1,9 +1,10 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { Dialog } from '@/components/ui/Dialog'
 import { Button } from '@/components/ui/Button'
 import { TextField, TextAreaField, SelectField } from '@/components/ui/fields'
 import { BILLING_CYCLES, LIMIT_FIELDS, limitsFromTier, storeLimits, validateTier, blankLimits } from '@/lib/subscriptions'
 import { cn } from '@/lib/utils'
+import { billing } from '@/lib/billingStore'
 
 const boxClass = 'size-4 rounded accent-primary'
 
@@ -62,6 +63,20 @@ export function TierDialog({ open, onClose, tier, tiers, companyCount = 0, defau
   const paid = Number(form.price) > 0
   const isDefaultLocked = !!defaultTier && defaultTier.id !== tier?.id
   const isCurrentDefault = editing && tier.id === defaultTier?.id
+  // Pre-save review (Flow 6): the companies on this tier and how many are already above a lowered limit.
+  const [impact, setImpact] = useState(null)
+  const reviewKey = JSON.stringify([form.price, paid ? form.billingCycle : null, storeLimits(form)])
+  useEffect(() => {
+    if (!editing || companyCount === 0) return undefined
+    let live = true
+    const timer = setTimeout(() => {
+      billing.tierImpact(tier.id, { price: Number(form.price), billingCycle: paid ? form.billingCycle : null, limits: storeLimits(form) })
+        .then((r) => { if (live) setImpact(r) })
+        .catch(() => { if (live) setImpact(null) })
+    }, 400)
+    return () => { live = false; clearTimeout(timer) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reviewKey, editing, companyCount])
 
   const submit = (e) => {
     e.preventDefault()
@@ -96,6 +111,17 @@ export function TierDialog({ open, onClose, tier, tiers, companyCount = 0, defau
             This tier is used by {companyCount} {companyCount === 1 ? 'company' : 'companies'}. Each company gets the change from its own next billing cycle. Its current invoice and plan stay as they are until then.
             Nothing is deleted when a limit is lowered; a company over its new limit cannot create more until it is back under it.
           </p>
+        )}
+        {editing && companyCount > 0 && impact?.changed && (
+          <div className="rounded-xl border border-border p-3.5 text-sm">
+            <p className="font-semibold">Review before saving</p>
+            <p className="text-muted-foreground">{impact.lines}</p>
+            {impact.overLimit > 0 && (
+              <p className="mt-1 font-medium text-destructive">
+                {impact.overLimit} of {impact.companies} {impact.companies === 1 ? 'company is' : 'companies are'} already above a new limit. Each has 48 hours from its effective date to bring usage within it.
+              </p>
+            )}
+          </div>
         )}
 
         <section className="grid gap-4 sm:grid-cols-2" aria-label="Tier details">
