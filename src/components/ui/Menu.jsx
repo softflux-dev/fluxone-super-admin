@@ -59,7 +59,7 @@ export function Menu({ label, items, className }) {
             >
               {items.map((it) => (
                 <button
-                  key={it.label} role="menuitem" type="button" disabled={it.disabled}
+                  key={it.label} role="menuitem" type="button" disabled={it.disabled} title={it.disabled ? it.hint : undefined}
                   onClick={() => { close(false); it.onSelect() }}
                   className={cn(
                     'flex h-10 w-full items-center gap-2.5 rounded-xl px-3 text-left text-sm font-medium transition-colors duration-100 outline-none disabled:cursor-not-allowed disabled:opacity-40',

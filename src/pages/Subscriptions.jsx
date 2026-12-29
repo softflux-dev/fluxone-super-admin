@@ -8,7 +8,7 @@ import { FilterBar, RowActions, TableCard, stickyTd, stickyTh, td, th } from '@/
 import { TierDialog } from '@/components/subscriptions/TierDialog'
 import { useStore } from '@/store'
 import { useCompanies } from '@/lib/useCompanies'
-import { useBilling, billing, companiesOnTier, tierHasHistory } from '@/lib/billingStore'
+import { useBilling, billing, companiesOnTier } from '@/lib/billingStore'
 import { formatMoney, storedLimitText } from '@/lib/subscriptions'
 import { cn } from '@/lib/utils'
 
@@ -55,9 +55,40 @@ export default function SubscriptionsPage() {
     if (err) return toast('error', err)
     toast('success', `${tier.name} ${next ? 'activated' : 'deactivated'}.`)
   }
-  // Spec §3.4: confirm before deactivating, and say why when companies still hold the tier.
+  // Flow 7: deactivate, delete and make-default each confirm first. The server re-checks every rule.
   const [deactivating, setDeactivating] = useState(null)
-  const confirmDeactivate = () => { setActive(deactivating, false); setDeactivating(null) }
+  const [deleting, setDeleting] = useState(null)
+  const [defaulting, setDefaulting] = useState(null)
+  const confirmDeactivate = async () => { const t = deactivating; setDeactivating(null); await setActive(t, false) }
+  const confirmDelete = async () => {
+    const t = deleting; setDeleting(null)
+    const err = await billing.deleteTier(t.id)
+    if (err) return toast('error', err)
+    toast('success', `${t.name} deleted.`)
+  }
+  const confirmDefault = async () => {
+    const t = defaulting; setDefaulting(null)
+    const err = await billing.setDefault(t.id)
+    if (err) return toast('error', err)
+    toast('success', `${t.name} is now the default tier.`)
+  }
+  // Flow 7 menu: the default tier has no Deactivate or Delete. Delete is shown disabled, with the reason, when the tier has history.
+  const tierActions = (t) => {
+    const isDefault = t.id === defaultId
+    const actions = []
+    if (t.status === 'active') {
+      if (!isDefault) actions.push({ label: 'Make default', icon: undefined, onSelect: () => setDefaulting(t) })
+      if (!isDefault) actions.push({ label: 'Deactivate', icon: undefined, onSelect: () => setDeactivating(t) })
+    } else {
+      actions.push({ label: 'Activate', icon: undefined, onSelect: () => setActive(t, true) })
+    }
+    if (!isDefault) {
+      const used = t.companiesEver > 0
+      actions.push({ label: 'Delete', icon: undefined, disabled: used, hint: 'This tier has been used by companies and cannot be deleted',
+        onSelect: () => setDeleting(t) })
+    }
+    return actions
+  }
 
   const isTiersTab = tab === 'tiers'
   const empty = rows.length === 0
@@ -143,14 +174,7 @@ export default function SubscriptionsPage() {
                           <RowActions subject={t.name}
                             onEdit={() => setEditor({ tier: t })}
                             onView={() => setViewing(t)}
-                            extra={[
-                              t.status === 'active'
-                                ? { label: 'Deactivate', icon: undefined, onSelect: () => setDeactivating(t) }
-                                : { label: 'Activate', icon: undefined, onSelect: () => setActive(t, true) },
-                              // Spec §3.4: delete only when no company has ever held the tier.
-                              !tierHasHistory({ assignments: shared.assignments }, t.id) && t.id !== defaultId
-                                && { label: 'Delete', icon: undefined, onSelect: async () => { const err = await billing.deleteTier(t.id); if (err) toast('error', err); else toast('success', `${t.name} deleted.`) } },
-                            ].filter(Boolean)} />
+                            extra={tierActions(t)} />
                         </td>
                       ) : (
                         <td className={stickyTd}><RowActions subject={t.name} onEdit={() => setEditor({ tier: t })} /></td>
@@ -169,19 +193,37 @@ export default function SubscriptionsPage() {
         </TableCard>
       </div>
 
-      <Dialog open={!!deactivating} onClose={() => setDeactivating(null)} size="sm" title={deactivating ? `Deactivate ${deactivating.name}?` : ''}
-        description="It is hidden from plan dropdowns. Companies already on it keep it until they change plan."
-        footer={deactivating && (() => {
-          const n = companiesOn(deactivating.id).length
-          return <>
-            <Button variant="secondary" onClick={() => setDeactivating(null)}>Cancel</Button>
-            <Button variant="danger" disabled={n > 0} onClick={confirmDeactivate}>Deactivate</Button>
-          </>
-        })()}>
-        {deactivating && (companiesOn(deactivating.id).length > 0
-          ? <p role="alert" className="text-sm">{companiesOn(deactivating.id).length} {companiesOn(deactivating.id).length === 1 ? 'company is' : 'companies are'} on {deactivating.name}. It cannot be deactivated while any company holds it.</p>
-          : <p className="text-sm">No company is on this tier.</p>)}
+      {/* Deactivate: refused while any company is on the tier (current or scheduled). */}
+      <Dialog open={!!deactivating} onClose={() => setDeactivating(null)} size="sm"
+        title={deactivating ? (deactivating.companiesNow > 0 ? 'Cannot deactivate this tier' : `Deactivate ${deactivating.name}?`) : ''}
+        description={deactivating && deactivating.companiesNow === 0 ? 'It will no longer appear when creating a company or changing a plan.' : undefined}
+        footer={deactivating && (deactivating.companiesNow > 0
+          ? <>
+              <Button variant="secondary" onClick={() => { setViewing(deactivating); setDeactivating(null) }}>View Companies</Button>
+              <Button variant="secondary" onClick={() => setDeactivating(null)}>Close</Button>
+            </>
+          : <>
+              <Button variant="secondary" onClick={() => setDeactivating(null)}>Cancel</Button>
+              <Button variant="danger" onClick={confirmDeactivate}>Confirm Deactivation</Button>
+            </>)}>
+        {deactivating && deactivating.companiesNow > 0 && (
+          <p role="alert" className="text-sm">This tier is used by {deactivating.companiesNow} {deactivating.companiesNow === 1 ? 'company' : 'companies'} and cannot be deactivated. Move these companies to another plan first.</p>
+        )}
       </Dialog>
+
+      <Dialog open={!!defaulting} onClose={() => setDefaulting(null)} size="sm" title={defaulting ? `Make ${defaulting.name} the default?` : ''}
+        description="Every new company is given the default tier when it is created."
+        footer={<>
+          <Button variant="secondary" onClick={() => setDefaulting(null)}>Cancel</Button>
+          <Button onClick={confirmDefault}>Make default</Button>
+        </>} />
+
+      <Dialog open={!!deleting} onClose={() => setDeleting(null)} size="sm" title={deleting ? `Delete ${deleting.name}?` : ''}
+        description="This cannot be undone."
+        footer={<>
+          <Button variant="secondary" onClick={() => setDeleting(null)}>Cancel</Button>
+          <Button variant="danger" onClick={confirmDelete}>Delete</Button>
+        </>} />
 
       {editor && (
         <TierDialog key={editor.tier?.id ?? 'new'} open onClose={() => setEditor(null)} custom={editor.tier?.kind === 'custom'}
