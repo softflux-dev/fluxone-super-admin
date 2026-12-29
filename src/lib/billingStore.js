@@ -240,6 +240,10 @@ export const billing = {
     return run(() => api.post(`/super-admin/billing/tiers/${id}/status`, { active }))
   },
 
+  setDefault(id) {
+    return run(() => api.post(`/super-admin/billing/tiers/${id}/default`))
+  },
+
   deleteTier(id) {
     return run(() => api.del(`/super-admin/billing/tiers/${id}`))
   },
