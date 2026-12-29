@@ -1,14 +1,14 @@
 import { useMemo, useState } from 'react'
-import { Building2, Layers, Plus, SearchX, SlidersHorizontal } from 'lucide-react'
+import { Building2, Layers, Plus, RefreshCw, SearchX, SlidersHorizontal, TriangleAlert } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
-import { SearchInput } from '@/components/ui/SearchInput'
 import { Dialog } from '@/components/ui/Dialog'
-import { Avatar, EmptyState, PageHeader, Segmented, StatusBadge, Tabs, panelProps } from '@/components/ui/misc'
-import { FilterBar, RowActions, TableCard, stickyTd, stickyTh, td, th } from '@/components/ui/table'
+import { Avatar, EmptyState, PageHeader, SkeletonRows, StatusBadge, Tabs, panelProps } from '@/components/ui/misc'
+import { RowActions, TableCard, stickyTd, stickyTh, td, th } from '@/components/ui/table'
+import { SearchStatusFilters } from '@/components/shared/SearchStatusFilters'
 import { TierDialog } from '@/components/subscriptions/TierDialog'
 import { useStore } from '@/store'
 import { useCompanies } from '@/lib/useCompanies'
-import { useBilling, billing, companiesOnTier } from '@/lib/billingStore'
+import { useBilling, billing, companiesOnTier, refreshBilling } from '@/lib/billingStore'
 import { formatMoney, storedLimitText } from '@/lib/subscriptions'
 import { cn } from '@/lib/utils'
 
@@ -24,8 +24,11 @@ function LimitCell({ value, className }) {
 export default function SubscriptionsPage() {
   const { toast } = useStore()
   const [tab, setTab] = useState('tiers')
-  const { tiers, defaultId, settings, ...shared } = useBilling()
+  const { tiers, defaultId, settings, loaded, loading, error: loadError, ...shared } = useBilling()
   const companies = useCompanies()
+  // First load: show skeleton rows, not the "No tiers yet" message. A failed first load gets a retry.
+  const firstLoad = !loaded && !loadError
+  const failed = !loaded && !!loadError
   const [q, setQ] = useState('')
   const [status, setStatus] = useState('all')
   const [editor, setEditor] = useState(null) // { tier: null | tier }
@@ -43,6 +46,7 @@ export default function SubscriptionsPage() {
       .filter((t) => !term || t.name.toLowerCase().includes(term) || (t.companyId && companyName(t.companyId).toLowerCase().includes(term)))
   }, [tiers, tab, status, q]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // The editor stays open with its loader until the save has finished. It closes only on success.
   const saveTier = async (payload) => {
     const err = await billing.saveTier(editor.tier?.id ?? null, payload)
     if (err) return toast('error', err)
@@ -91,33 +95,35 @@ export default function SubscriptionsPage() {
   }
 
   const isTiersTab = tab === 'tiers'
-  const empty = rows.length === 0
+  const empty = loaded && rows.length === 0
 
   return (
     <>
       <PageHeader eyebrow={null} title="Subscriptions"
         description="Define the tiers companies can subscribe to, and the limits each one allows."
-        actions={isTiersTab && <Button onClick={() => setEditor({ tier: null })}><Plus className="size-4" aria-hidden />Create tier</Button>} />
+        actions={isTiersTab && <Button onClick={() => setEditor({ tier: null })} disabled={!loaded}><Plus className="size-4" aria-hidden />Create tier</Button>} />
 
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <Tabs id="sub-tabs" value={tab} onChange={setTab} tabs={[{ key: 'tiers', label: 'Tiers', icon: Layers }, { key: 'custom', label: 'Custom tiers', icon: SlidersHorizontal }]} />
-        <div className="w-full sm:w-64">
-          <SearchInput label={isTiersTab ? 'Search tiers' : 'Search tiers or companies'} value={q} onChange={setQ} placeholder={isTiersTab ? 'Search tiers' : 'Search tiers or companies'} />
-        </div>
-      </div>
+      <Tabs id="sub-tabs" value={tab} onChange={setTab} className="mb-4" tabs={[{ key: 'tiers', label: 'Tiers', icon: Layers }, { key: 'custom', label: 'Custom tiers', icon: SlidersHorizontal }]} />
 
       <div {...panelProps('sub-tabs', tab)}>
-        <FilterBar>
+        <SearchStatusFilters
+          searchLabel={isTiersTab ? 'Search tiers' : 'Search tiers or companies'}
+          q={q}
+          onSearchChange={setQ}
+          status={status}
+          onStatusChange={setStatus}
+          options={[{ value: 'all', label: 'All statuses' }, { value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }]}
+          onClear={q || status !== 'all' ? () => { setQ(''); setStatus('all') } : undefined}
+        />
 
-          <div className="max-w-full overflow-x-auto overscroll-x-contain">
-            <Segmented id="sub-status" label="Filter by status" value={status} onChange={setStatus}
-              options={[{ value: 'all', label: 'All' }, { value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }]} />
-          </div>
-        </FilterBar>
-
-        <TableCard title={isTiersTab ? 'List of tiers' : 'List of custom tiers'}
+        <TableCard title={isTiersTab ? 'List of tiers' : 'List of custom tiers'} busy={loaded && loading}
           description={isTiersTab ? 'Standard tiers available to every company. Deactivate a tier to hide it from plan dropdowns.' : 'Tiers made for one company. Created from the company’s account page.'}>
-          <div className="relative overflow-x-auto overscroll-x-contain">
+          {failed ? (
+            <EmptyState icon={TriangleAlert} title="Could not load subscriptions" body={loadError}
+              action={<Button variant="secondary" onClick={() => refreshBilling()}><RefreshCw className="size-4" aria-hidden />Try again</Button>} />
+          ) : (
+          <>
+          <div className="relative overflow-x-auto overscroll-x-contain" aria-busy={firstLoad || undefined}>
             <table className="w-full min-w-[760px] text-sm">
               <thead><tr>
                 <th className={th}>{isTiersTab ? 'Tier' : 'Company'}</th>
@@ -132,7 +138,8 @@ export default function SubscriptionsPage() {
                 <th className={stickyTh}>Actions</th>
               </tr></thead>
               <tbody>
-                {rows.map((t) => {
+                {firstLoad && <SkeletonRows rows={5} cols={9} />}
+                {!firstLoad && rows.map((t) => {
                   const on = companiesOn(t.id).length
                   return (
                     <tr key={t.id} className="group border-t border-border/70 transition-colors duration-150 hover:bg-muted">
@@ -187,8 +194,10 @@ export default function SubscriptionsPage() {
           </div>
           {empty && (
             q || status !== 'all'
-              ? <EmptyState icon={SearchX} title="No tiers match" body="Try a different name or clear the status filter." />
+              ? <EmptyState icon={SearchX} title="No tiers match" body="Try a different name or clear the filters." action={<Button variant="secondary" onClick={() => { setQ(''); setStatus('all') }}>Clear filters</Button>} />
               : <EmptyState icon={Building2} title={isTiersTab ? 'No tiers yet' : 'No custom tiers yet'} body={isTiersTab ? 'Create the first tier to start assigning plans.' : 'Custom tiers appear here once a company has one.'} />
+          )}
+          </>
           )}
         </TableCard>
       </div>

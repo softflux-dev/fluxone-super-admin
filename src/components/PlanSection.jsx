@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
-import { AlertTriangle, Layers, Plus, Repeat } from 'lucide-react'
+import { AlertTriangle, Layers, Plus, RefreshCw, Repeat } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Dialog } from '@/components/ui/Dialog'
 import { SelectField } from '@/components/ui/fields'
-import { EmptyState } from '@/components/ui/misc'
+import { EmptyState, Skeleton } from '@/components/ui/misc'
 import { TierDialog } from '@/components/subscriptions/TierDialog'
 import { EnterpriseLicenseDialog } from '@/components/subscriptions/EnterpriseLicenseDialog'
-import { useBilling, billing, planFor } from '@/lib/billingStore'
+import { useBilling, billing, planFor, refreshBilling } from '@/lib/billingStore'
 import { useStore } from '@/store'
 import {
   BILLING_TODAY, LIMIT_FIELDS, activeStandardTiers, formatMoney, overLimitWarnings, planUsageRows, storedLimitText,
@@ -158,6 +158,20 @@ function ChangePlanDialog({ company, state, onClose }) {
   )
 }
 
+// Placeholder for the plan details while billing loads (same height as the loaded details, so nothing jumps).
+function PlanSkeleton() {
+  return (
+    <div role="status" aria-label="Loading plan" className="mt-4 grid gap-4 sm:grid-cols-4">
+      {[0, 1, 2, 3].map((i) => (
+        <div key={i} className="space-y-2">
+          <Skeleton className="h-3 w-20" />
+          <Skeleton className="h-5 w-32" />
+        </div>
+      ))}
+    </div>
+  )
+}
+
 // The Subscription tab on a B2B account: current plan, usage, change plan, custom tier, history.
 export function SubscriptionTab({ company, chooseOnOpen = false, onChooseOpened }) {
   const state = useBilling()
@@ -208,9 +222,11 @@ export function SubscriptionTab({ company, chooseOnOpen = false, onChooseOpened 
             )}
           </>
         ) : (
-          state.error
-            ? <EmptyState icon={Layers} title="Could not load the plan" body={state.error} />
-            : <EmptyState icon={Layers} title="No plan assigned" body="Assign a plan to set this company's limits." />
+          !state.loaded && !state.error
+            ? <PlanSkeleton />
+            : state.error
+              ? <EmptyState icon={Layers} title="Could not load the plan" body={state.error} action={<Button variant="secondary" onClick={() => refreshBilling()}><RefreshCw className="size-4" aria-hidden />Try again</Button>} />
+              : <EmptyState icon={Layers} title="No plan assigned" body="Assign a plan to set this company's limits." />
         )}
       </section>
 
@@ -276,8 +292,10 @@ export function SubscriptionTab({ company, chooseOnOpen = false, onChooseOpened 
           onSave={async ({ assignNow, ...payload }) => {
             const err = await billing.createCustomTier(company.id, payload, assignNow)
             if (err) return toast('error', err)
+            const message = assignNow ? `${payload.name} is assigned now. The Company Admin is emailed.` : `${payload.name} is saved and not assigned yet.`
             setCustomizing(false)
-            setNotice(assignNow ? `${payload.name} is assigned now. The Company Admin is emailed.` : `${payload.name} is saved and not assigned yet.`)
+            setNotice(message)
+            toast('success', message)
           }} />
       )}
     </div>

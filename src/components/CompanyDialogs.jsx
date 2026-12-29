@@ -115,23 +115,21 @@ export function AddCompanyDialog({ open, onClose, onCreated }) {
           emailAction={<AccountEmailSendButton verification={verification} disabled={busy} />}
           emailVerification={<AccountEmailVerification verification={verification} disabled={busy} />}
         />
-        <section aria-label="Plan" className="space-y-1.5">
-          <div className="flex items-end gap-2">
-          <div className="min-w-0 flex-1">
+        <section aria-label="Plan">
           <SelectField label="Plan" required value={planId} disabled={busy} error={planError}
             onChange={(e) => { setPlanId(e.target.value); setPlanError('') }}
-            hint="The default plan is preselected. A custom plan is set up on the company's account right after it is added.">
+            hint="The default plan is preselected. A custom plan is set up on the company's account right after it is added."
+            inputAction={
+              <button type="button" onClick={() => setCustomOpen(true)} disabled={busy} aria-label="Create a custom plan for this company" title="Create a custom plan"
+                className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-border bg-white text-foreground shadow-input transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50">
+                <Plus className="size-4" aria-hidden />
+              </button>
+            }>
             <option value="">Choose a plan</option>
             {activeStandardTiers(tiers).map((t) => <option key={t.id} value={t.id}>{t.name} · {t.price > 0 ? `PKR ${t.price} / ${t.billingCycle}` : 'Free'}</option>)}
             {draftTier && <option value={CUSTOM_PLAN}>{draftTier.name} (custom, saved when the company is created)</option>}
             <option value={CUSTOM_PLAN}>Custom plan for this company</option>
           </SelectField>
-          </div>
-          <button type="button" onClick={() => setCustomOpen(true)} disabled={busy} aria-label="Create a custom plan for this company" title="Create a custom plan"
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-border text-foreground transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50">
-            <Plus className="size-4" aria-hidden />
-          </button>
-          </div>
         </section>
         <p className="flex items-start gap-3 rounded-2xl bg-accent/70 p-4 text-[13px] text-accent-foreground text-pretty">
           <Mail className="mt-0.5 size-4 shrink-0" aria-hidden />

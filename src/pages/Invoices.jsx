@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react'
 import { Ban, BadgeCheck, Bell, FilePlus2, FilterX, Receipt, SearchX, Settings, Undo2 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
-import { SearchInput } from '@/components/ui/SearchInput'
-import { SelectField, TextField } from '@/components/ui/fields'
-import { EmptyState, PageHeader, Pagination, StatusBadge, Tabs } from '@/components/ui/misc'
-import { FilterBar, RowActions, TableCard, stickyTd, stickyTh, td, th } from '@/components/ui/table'
+import { filterControl, filterLabel } from '@/components/shared/DateRangeFields'
+import { SearchStatusFilters } from '@/components/shared/SearchStatusFilters'
+import { EmptyState, PageHeader, Pagination, SkeletonRows, StatusBadge, Tabs } from '@/components/ui/misc'
+import { RowActions, TableCard, stickyTd, stickyTh, td, th } from '@/components/ui/table'
 import {
   BillingSettingsDialog, CancelInvoiceDialog, InvoiceDetailDialog, ManualInvoiceDialog, MarkPaidDialog, MarkUnpaidDialog,
 } from '@/components/subscriptions/InvoiceDialogs'
@@ -22,7 +22,7 @@ const range = (inv) => (inv.periodFrom ? `${inv.periodFrom} to ${inv.periodTo}` 
 export default function InvoicesPage() {
   const [view, setView] = useState('invoices')
   const { toast } = useStore()
-  const { invoices, settings } = useBilling()
+  const { invoices, settings, loaded, loading } = useBilling()
   const companies = useCompanies()
   const [q, setQ] = useState('')
   const [status, setStatus] = useState('')
@@ -93,32 +93,41 @@ export default function InvoicesPage() {
       {/* Spec §11: billing history lives here, next to the invoices it explains. */}
       <Tabs id="billing" value={view} onChange={setView} className="mb-6" tabs={[{ key: 'invoices', label: 'Invoices', icon: Receipt }, { key: 'audit', label: 'Billing audit log', icon: ScrollText }]} />
       {view === 'audit' ? <BillingAuditLog /> : <>
-      <FilterBar>
-        <SearchInput label="Search invoices" value={q} onChange={onFilter(setQ)} placeholder="Search invoice ID or company" />
-        <div className="grid w-full gap-3 sm:grid-cols-3 lg:flex lg:w-auto lg:flex-wrap">
-          <SelectField label="Status" value={status} onChange={(e) => onFilter(setStatus)(e.target.value)} className="lg:w-40">
-            <option value="">All statuses</option>
-            {INVOICE_STATUSES.map((s) => <option key={s}>{s}</option>)}
-          </SelectField>
-          <SelectField label="Type" value={type} onChange={(e) => onFilter(setType)(e.target.value)} className="lg:w-44">
+      <SearchStatusFilters
+        searchLabel="Search invoices"
+        q={q}
+        onSearchChange={onFilter(setQ)}
+        status={status}
+        onStatusChange={onFilter(setStatus)}
+        options={[{ value: '', label: 'All statuses' }, ...INVOICE_STATUSES.map((s) => ({ value: s, label: s }))]}
+        range={{ from, to }}
+        onDateChange={({ from: nextFrom, to: nextTo }) => { setFrom(nextFrom); setTo(nextTo); setPage(1) }}
+        onClear={filtered ? reset : undefined}
+      >
+        <label className={filterLabel}>
+          <span>Type</span>
+          <select className={filterControl} value={type} onChange={(e) => onFilter(setType)(e.target.value)}>
             <option value="">All types</option>
             {INVOICE_TYPES.map((t) => <option key={t}>{t}</option>)}
-          </SelectField>
-          <SelectField label="Company" value={companyId} onChange={(e) => onFilter(setCompanyId)(e.target.value)} className="lg:w-52">
+          </select>
+        </label>
+        <label className={filterLabel}>
+          <span>Company</span>
+          <select className={filterControl} value={companyId} onChange={(e) => onFilter(setCompanyId)(e.target.value)}>
             <option value="">All companies</option>
             {companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </SelectField>
-          <SelectField label="Plan" value={plan} onChange={(e) => onFilter(setPlan)(e.target.value)} className="lg:w-44">
+          </select>
+        </label>
+        <label className={filterLabel}>
+          <span>Plan</span>
+          <select className={filterControl} value={plan} onChange={(e) => onFilter(setPlan)(e.target.value)}>
             <option value="">All plans</option>
             {plans.map((p) => <option key={p}>{p}</option>)}
-          </SelectField>
-          <TextField label="Issued from" type="date" value={from} max={to || undefined} onChange={(e) => onFilter(setFrom)(e.target.value)} className="lg:w-44" />
-          <TextField label="Issued to" type="date" value={to} min={from || undefined} onChange={(e) => onFilter(setTo)(e.target.value)} className="lg:w-44" />
-        </div>
-        {filtered && <Button variant="ghost" size="sm" onClick={reset}><FilterX className="size-4" aria-hidden />Clear</Button>}
-      </FilterBar>
+          </select>
+        </label>
+      </SearchStatusFilters>
 
-      <TableCard title="List of billing invoices" description="Newest first. Mark as paid, remind or cancel from the row menu.">
+      <TableCard title="List of billing invoices" description="Newest first. Mark as paid, remind or cancel from the row menu." busy={loaded && loading}>
         <div className="relative overflow-x-auto overscroll-x-contain">
           <table className="w-full min-w-[980px] text-sm">
             <thead><tr>
@@ -127,7 +136,8 @@ export default function InvoicesPage() {
               <th className={th}>Status</th><th className={stickyTh}>Actions</th>
             </tr></thead>
             <tbody>
-              {pageRows.map((inv) => (
+              {!loaded && <SkeletonRows rows={6} cols={10} />}
+              {loaded && pageRows.map((inv) => (
                 <tr key={inv.id} className="group border-t border-border/70 transition-colors duration-150 hover:bg-muted">
                   <td className={`${td} font-mono text-xs font-semibold tracking-wide select-all`}>{inv.id}</td>
                   <td className={`${td} text-sm font-semibold`}>{companyName(inv.companyId)}</td>
@@ -153,7 +163,7 @@ export default function InvoicesPage() {
             </tbody>
           </table>
         </div>
-        {!pageRows.length && (filtered
+        {loaded && !pageRows.length && (filtered
           ? <EmptyState icon={SearchX} title="No invoices match" body="Try a different search or clear the filters." action={<Button variant="secondary" onClick={reset}><FilterX className="size-4" aria-hidden />Clear filters</Button>} />
           : <EmptyState icon={Receipt} title="No invoices yet" body="Invoices appear here when a paid plan starts." />)}
         <Pagination page={page} perPage={perPage} total={rows.length} onPage={setPage} onPerPage={(n) => { setPerPage(n); setPage(1) }} />

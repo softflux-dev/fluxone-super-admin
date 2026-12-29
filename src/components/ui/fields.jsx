@@ -67,17 +67,21 @@ export function TextAreaField({ label, error, hint, required, className, max, va
   )
 }
 
-export function SelectField({ label, error, hint, required, className, children, id: idProp, ...props }) {
+// inputAction: a control placed beside the select (e.g. a + button). It lines up with the select, not the hint text.
+export function SelectField({ label, error, hint, required, className, children, id: idProp, inputAction, ...props }) {
   const auto = useId(); const id = idProp || auto
+  const select = (
+    <div className={cn('relative', inputAction && 'min-w-0 flex-1')}>
+      <select id={id} aria-invalid={!!error} aria-required={required || undefined} aria-describedby={describe(id, error, hint)}
+        className={cn(control, 'h-11 cursor-pointer appearance-none pr-10 pl-3.5 invalid:text-zinc-400', error && invalid)} {...props}>
+        {children}
+      </select>
+      <ChevronDown className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-zinc-400" aria-hidden />
+    </div>
+  )
   return (
     <FieldShell {...{ id, label, required, error, hint, className }}>
-      <div className="relative">
-        <select id={id} aria-invalid={!!error} aria-required={required || undefined} aria-describedby={describe(id, error, hint)}
-          className={cn(control, 'h-11 cursor-pointer appearance-none pr-10 pl-3.5 invalid:text-zinc-400', error && invalid)} {...props}>
-          {children}
-        </select>
-        <ChevronDown className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-zinc-400" aria-hidden />
-      </div>
+      {inputAction ? <div className="flex items-center gap-2">{select}{inputAction}</div> : select}
     </FieldShell>
   )
 }

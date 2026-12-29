@@ -128,6 +128,11 @@ export function SkeletonRows({ rows = 6, cols = 5 }) {
   ))
 }
 
+// A grey block that stands in for content while it loads. Screen readers get the text from the parent (role="status").
+export function Skeleton({ className }) {
+  return <div aria-hidden className={cn('rounded-md bg-muted motion-safe:animate-pulse', className)} />
+}
+
 // Brief fake latency so loading states are visible in the UI-only build
 export function useFakeLoad(ms = 450) {
   const [loading, setLoading] = useState(true)
