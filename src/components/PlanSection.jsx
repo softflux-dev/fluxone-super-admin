@@ -59,11 +59,14 @@ function ChangePlanDialog({ company, state, onClose }) {
     ...state.tiers.filter((t) => t.kind === 'custom' && t.companyId === company.id && t.status === 'active'),
   ]
   const [tierId, setTierId] = useState('')
-  const [option, setOption] = useState('next')
+  const [pickedOption, setOption] = useState('next')
   const [when, setWhen] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const next = options.find((t) => t.id === tierId)
+  // A standard plan always starts at the next billing cycle. Immediate and chosen-time changes are for custom plans only.
+  const standardTarget = next?.kind === 'standard'
+  const option = paid && standardTarget ? 'next' : pickedOption
   const nextDate = plan?.nextBillingDate || null
   const currency = state.settings.billingCurrency
   const money = (n) => formatMoney(n, currency)
@@ -108,12 +111,13 @@ function ChangePlanDialog({ company, state, onClose }) {
               ['next', 'Next billing cycle', nextDate ? `From ${day(nextDate)}. No charge now.` : 'From the next billing date. No charge now.'],
               ['now', 'Immediately', 'Starts now. The price difference is settled now.'],
               ['chosen', 'Chosen date and time', `Up to ${nextDate ? day(nextDate) : 'the next billing date'}. Times are in ${zoneName()}.`],
-            ].map(([value, label, hint]) => (
+            ].filter(([value]) => !standardTarget || value === 'next').map(([value, label, hint]) => (
               <label key={value} className="flex cursor-pointer items-start gap-3 rounded-xl border border-border p-3">
                 <input type="radio" name="change-option" value={value} checked={option === value} onChange={() => { setOption(value); setError('') }} className="mt-1" />
                 <span><span className="block text-sm font-semibold">{label}</span><span className="block text-xs text-muted-foreground">{hint}</span></span>
               </label>
             ))}
+            {standardTarget && <p className="text-xs text-muted-foreground">Standard plans start at the next billing cycle. Immediate and chosen-time changes are available for custom plans only.</p>}
             {option === 'chosen' && (
               <div className="pt-1">
                 <label htmlFor="change-when" className="mb-1.5 block text-sm font-semibold">Date and time</label>
