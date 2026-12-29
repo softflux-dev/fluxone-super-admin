@@ -177,7 +177,8 @@ export function planFor(s, companyId) {
   }
 }
 
-export const companiesOnTier = (s, tierId) => Object.keys(s.assignments).filter((id) => s.assignments[id].tierId === tierId)
+// On a tier = current plan, or a scheduled change to it (same rule as the server, Flow 7 A1).
+export const companiesOnTier = (s, tierId) => Object.keys(s.assignments).filter((id) => s.assignments[id].tierId === tierId || s.assignments[id].pending?.tierId === tierId)
 export const tierHasHistory = (s, id) => Object.values(s.assignments).some((a) => a.history?.some((h) => h.tierId === id))
 export const tierNameFor = (s, id) => tierOf(s, id)?.name ?? '—'
 
