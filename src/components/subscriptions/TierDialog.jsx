@@ -93,7 +93,7 @@ export function TierDialog({ open, onClose, tier, tiers, companyCount = 0, defau
       <form id="tier-form" onSubmit={submit} noValidate className="space-y-6">
         {editing && companyCount > 0 && (
           <p role="status" className="rounded-xl border border-primary/25 bg-accent p-3.5 text-[13px] font-medium text-accent-foreground">
-            This tier is used by {companyCount} {companyCount === 1 ? 'company' : 'companies'}. Changes apply to all of them.
+            This tier is used by {companyCount} {companyCount === 1 ? 'company' : 'companies'}. Each company gets the change from its own next billing cycle. Its current invoice and plan stay as they are until then.
             Nothing is deleted when a limit is lowered; a company over its new limit cannot create more until it is back under it.
           </p>
         )}
