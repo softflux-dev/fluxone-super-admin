@@ -76,6 +76,7 @@ function mapAssignments(raw) {
     startedAt: a.startedAt,
     nextBillingDate: a.nextBillingDate,
     pending: a.pending,
+    pendingTierChange: a.pendingTierChange || null,
     usage: a.usage || {},
     history: a.history || [],
   }]))
@@ -168,6 +169,7 @@ export function planFor(s, companyId) {
     usage: a.usage ?? {},
     history: a.history,
     pending: a.pending,
+    pendingTierChange: a.pendingTierChange || null,
     licenseName: tier.licenseName,
     issuedAt: tier.issuedAt,
     whiteLabel: tier.whiteLabel,
@@ -243,6 +245,15 @@ export const billing = {
   },
 
   // The effective date is not sent: a paid plan always starts at the next billing date (D7).
+  // Review before saving an edit to a standard tier: companies on it, and how many are already over a lowered limit.
+  tierImpact(id, payload) {
+    return api.post(`/super-admin/billing/tiers/${id}/impact`, {
+      price: payload.price,
+      billingCycle: payload.billingCycle ? CYCLE_KEY[payload.billingCycle] : null,
+      limits: toApiLimits(payload.limits),
+    })
+  },
+
   cancelScheduledChange(companyId) {
     return run(() => api.post(`/super-admin/billing/companies/${companyId}/plan/cancel-scheduled`, {}))
   },
