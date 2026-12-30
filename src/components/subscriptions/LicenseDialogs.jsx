@@ -8,14 +8,16 @@ import { checkPdf, readPdf, PdfField, toPaisa } from '@/components/subscriptions
 
 const today = () => new Date().toISOString().slice(0, 10)
 
-// Marks one milestone invoice paid (Flow 8.3). The first milestone needs the signed copy of the contract.
+// Marks one milestone invoice paid (Flow 8.3). The first milestone needs the signed contract and the signed NDA.
 export function MilestonePaidDialog({ milestone, license, onClose, onDone }) {
   const isFirst = milestone.seq === 1
-  const hasSigned = Boolean(license.files?.signed)
+  const hasSignedContract = Boolean(license.files?.signedContract)
+  const hasSignedNda = Boolean(license.files?.signedNda)
   const [paidDate, setPaidDate] = useState(today())
   const [method, setMethod] = useState('')
   const [reference, setReference] = useState('')
-  const [signed, setSigned] = useState(null)
+  const [signedContract, setSignedContract] = useState(null)
+  const [signedNda, setSignedNda] = useState(null)
   const [errors, setErrors] = useState({})
   const [saving, setSaving] = useState(false)
 
@@ -26,24 +28,29 @@ export function MilestonePaidDialog({ milestone, license, onClose, onDone }) {
     else if (paidDate > today()) n.paidDate = 'The paid date cannot be in the future.'
     if (!method) n.method = 'Choose how the client paid.'
     // The first milestone needs the signed copy: a new file, or one already uploaded.
-    if (isFirst && (signed || !hasSigned)) {
-      const pdfError = checkPdf(signed, 'signed copy of the contract')
-      if (pdfError) n.signed = pdfError
+    if (isFirst) {
+      if (signedContract || !hasSignedContract) {
+        const pdfError = checkPdf(signedContract, 'signed contract')
+        if (pdfError) n.signedContract = pdfError
+      }
+      if (signedNda || !hasSignedNda) {
+        const pdfError = checkPdf(signedNda, 'signed NDA')
+        if (pdfError) n.signedNda = pdfError
+      }
     }
     setErrors(n)
     if (Object.keys(n).length) return
 
     setSaving(true)
-    let signedCopy
-    if (signed) {
-      try {
-        signedCopy = await readPdf(signed)
-      } catch (err) {
-        setSaving(false)
-        return setErrors({ signed: err.message })
-      }
+    const signedDocs = {}
+    try {
+      if (signedContract) signedDocs.signedContract = await readPdf(signedContract)
+      if (signedNda) signedDocs.signedNda = await readPdf(signedNda)
+    } catch (err) {
+      setSaving(false)
+      return setErrors({ signedContract: err.message })
     }
-    const result = await billing.markPaid(milestone.invoiceDisplayId, { paidDate, method, reference: reference.trim(), signedCopy })
+    const result = await billing.markPaid(milestone.invoiceDisplayId, { paidDate, method, reference: reference.trim(), ...signedDocs })
     setSaving(false)
     if (result.error) return setErrors({ submit: result.error })
     onDone(result.license)
@@ -64,10 +71,16 @@ export function MilestonePaidDialog({ milestone, license, onClose, onDone }) {
         </SelectField>
         <TextField label="Reference (optional)" value={reference} onChange={(e) => setReference(e.target.value)} />
         {isFirst ? (
-          <PdfField id="milestone-signed" label="Signed copy of the contract (PDF)" required={!hasSigned} file={signed}
-            currentName={hasSigned ? license.files.signed.fileName : null}
-            onChange={(file) => { setSigned(file); setErrors((x) => ({ ...x, signed: undefined })) }}
-            error={errors.signed} hint={hasSigned ? 'A signed copy is already on file. Upload a new one only to replace it.' : 'Required for the first milestone.'} />
+          <>
+          <PdfField id="milestone-signed-contract" label="Signed contract (PDF)" required={!hasSignedContract} file={signedContract}
+            currentName={hasSignedContract ? license.files.signedContract.fileName : null}
+            onChange={(file) => { setSignedContract(file); setErrors((x) => ({ ...x, signedContract: undefined })) }}
+            error={errors.signedContract} hint={hasSignedContract ? 'Already on file. Upload a new one only to replace it.' : 'Required for the first milestone.'} />
+          <PdfField id="milestone-signed-nda" label="Signed NDA (PDF)" required={!hasSignedNda} file={signedNda}
+            currentName={hasSignedNda ? license.files.signedNda.fileName : null}
+            onChange={(file) => { setSignedNda(file); setErrors((x) => ({ ...x, signedNda: undefined })) }}
+            error={errors.signedNda} hint={hasSignedNda ? 'Already on file. Upload a new one only to replace it.' : 'Required for the first milestone.'} />
+          </>
         ) : null}
         {errors.submit ? <p className="text-sm text-red-600">{errors.submit}</p> : null}
       </form>

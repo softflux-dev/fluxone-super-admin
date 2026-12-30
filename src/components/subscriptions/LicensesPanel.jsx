@@ -16,6 +16,14 @@ function Badge({ tone, children }) {
   return <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-bold ${cls}`}>{children}</span>
 }
 
+// The four licence documents: the contract and NDA sent with the first invoice, and their signed copies.
+const LICENCE_DOCS = [
+  { kind: 'contract', key: 'contract', label: 'Contract' },
+  { kind: 'nda', key: 'nda', label: 'NDA' },
+  { kind: 'signed_contract', key: 'signedContract', label: 'Signed contract' },
+  { kind: 'signed_nda', key: 'signedNda', label: 'Signed NDA' },
+]
+
 // Enterprise licences on the Invoices screen (Flow 8.3). Each milestone is a row with a checkbox: ticking an issued
 // milestone records its payment. After a payment, the next send date is asked for.
 export function LicensesPanel() {
@@ -48,7 +56,7 @@ export function LicensesPanel() {
 
   const download = async (license, kind) => {
     try {
-      await billing.downloadLicenseFile(license.tierId, kind, `${kind === 'contract' ? 'contract' : 'signed-contract'}-${license.tierId.slice(0, 8)}.pdf`)
+      await billing.downloadLicenseFile(license.tierId, kind, `${kind.replace('_', '-')}-${license.tierId.slice(0, 8)}.pdf`)
     } catch (err) {
       setError(err.message || 'The file could not be downloaded.')
     }
@@ -89,12 +97,11 @@ export function LicensesPanel() {
             <p className="text-xs text-muted-foreground">Fee {formatMoney(license.fee)} · {license.paidCount} of {license.total} milestones paid</p>
 
             <div className="flex flex-wrap gap-2 text-sm">
-              <Button variant="secondary" size="sm" disabled={!license.files?.contract} onClick={() => download(license, 'contract')}>
-                <Download className="size-4" aria-hidden="true" />{license.files?.contract ? 'Contract' : 'No contract'}
-              </Button>
-              <Button variant="secondary" size="sm" disabled={!license.files?.signed} onClick={() => download(license, 'signed')}>
-                <Download className="size-4" aria-hidden="true" />{license.files?.signed ? 'Signed copy' : 'Signed copy not uploaded'}
-              </Button>
+              {LICENCE_DOCS.map((doc) => (
+                <Button key={doc.kind} variant="secondary" size="sm" disabled={!license.files?.[doc.key]} onClick={() => download(license, doc.kind)}>
+                  <Download className="size-4" aria-hidden="true" />{license.files?.[doc.key] ? doc.label : `${doc.label} not uploaded`}
+                </Button>
+              ))}
               <Button variant="secondary" size="sm" onClick={() => setDialog({ kind: 'edit', tierId: license.tierId })}>
                 <Pencil className="size-4" aria-hidden="true" />Edit licence
               </Button>
@@ -143,7 +150,7 @@ export function LicensesPanel() {
               </table>
             </div>
             {!firstPaid && license.milestones[0]?.status === 'unpaid' ? (
-              <p className="text-xs text-muted-foreground">The signed copy of the contract is needed when the first milestone is ticked.</p>
+              <p className="text-xs text-muted-foreground">The signed contract and the signed NDA are needed when the first milestone is ticked.</p>
             ) : null}
           </div>
         )

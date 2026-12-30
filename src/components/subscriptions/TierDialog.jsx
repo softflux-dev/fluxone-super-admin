@@ -2,7 +2,7 @@ import { useEffect, useId, useState } from 'react'
 import { Dialog } from '@/components/ui/Dialog'
 import { Button } from '@/components/ui/Button'
 import { TextField, TextAreaField, SelectField } from '@/components/ui/fields'
-import { BILLING_CYCLES, LIMIT_FIELDS, limitsFromTier, storeLimits, validateTier, blankLimits } from '@/lib/subscriptions'
+import { BILLING_CYCLES, FORM_LIMIT_FIELDS, BRANCH_ROLE_NOTE, limitsFromTier, storeLimits, validateTier, blankLimits } from '@/lib/subscriptions'
 import { cn } from '@/lib/utils'
 import { billing } from '@/lib/billingStore'
 
@@ -143,12 +143,12 @@ export function TierDialog({ open, onClose, tier, tiers, companyCount = 0, defau
         <section aria-label="Limits" className="space-y-3">
           <h3 className="text-sm font-semibold">Limits</h3>
           <p className="rounded-xl bg-muted p-3.5 text-[13px] text-pretty text-muted-foreground">
-            A branch can have only one Branch Manager and one Inventory Manager. If this tier allows several of each but only one branch, a company on it still cannot create more than one of each per branch.
+            {BRANCH_ROLE_NOTE}
           </p>
           {['Branches & employees', 'Products', 'Bundles'].map((group) => (
             <div key={group} className="space-y-2">
               <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{group}</p>
-              {LIMIT_FIELDS.filter((f) => f.group === group).map((f) => (
+              {FORM_LIMIT_FIELDS.filter((f) => f.group === group).map((f) => (
                 <LimitRow key={f.key} field={f}
                   value={form[f.key]} error={errors[f.key]}
                   onChange={(v) => setForm((s) => ({ ...s, [f.key]: v }))} />

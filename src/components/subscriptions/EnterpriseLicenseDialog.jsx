@@ -6,7 +6,7 @@ import { Eye, Plus, Trash2 } from 'lucide-react'
 import { billing } from '@/lib/billingStore'
 import { api } from '@/lib/api'
 import { checkPdf, readPdf, PdfField, toPaisa, systemTimeZone, timeZones, zonedToIso } from '@/components/subscriptions/LicenseFields'
-import { LIMIT_FIELDS, formatMoney } from '@/lib/subscriptions'
+import { LIMIT_FIELDS, FORM_LIMIT_FIELDS, BRANCH_ROLE_NOTE, withDerivedRoleLimits, formatMoney } from '@/lib/subscriptions'
 
 const EFFECTIVE = [
   ['next_cycle', 'Next billing cycle'],
@@ -17,7 +17,7 @@ const DELIVERY = [['', 'Not set'], ['hosting', 'Hosting required'], ['source_cod
 const LOGO_MAX_BYTES = 10 * 1024 * 1024
 const LOGO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 
-const defaultLimits = () => Object.fromEntries(LIMIT_FIELDS.map((f) => [f.key, { unlimited: true, value: '' }]))
+const defaultLimits = () => Object.fromEntries(FORM_LIMIT_FIELDS.map((f) => [f.key, { unlimited: true, value: '' }]))
 // Two days ahead, as wall-clock time in the system zone (the default time zone in the form).
 const nowLocal = () => {
   const d = new Date(Date.now() + 2 * 86400000)
@@ -43,6 +43,7 @@ export function EnterpriseLicenseDialog({ open, onClose, company, onCreated, has
   const setLimit = (key, patch) => setLimits((x) => ({ ...x, [key]: { ...x[key], ...patch } }))
   const [rows, setRows] = useState([row('Licence fee', '')])
   const [contract, setContract] = useState(null)
+  const [nda, setNda] = useState(null)
   const [errors, setErrors] = useState({})
   const [logo, setLogo] = useState(null)
   const [reviewing, setReviewing] = useState(false)
@@ -76,7 +77,9 @@ export function EnterpriseLicenseDialog({ open, onClose, company, onCreated, has
     if (logo && logo.size > LOGO_MAX_BYTES) n.logo = 'The logo must be 10 MB or smaller.'
     const pdfError = checkPdf(contract, 'contract')
     if (pdfError) n.contract = pdfError
-    const badLimit = LIMIT_FIELDS.find((x) => !limits[x.key].unlimited && !(Number(limits[x.key].value) >= 0 && Number.isInteger(Number(limits[x.key].value)) && limits[x.key].value !== ''))
+    const ndaError = checkPdf(nda, 'NDA')
+    if (ndaError) n.nda = ndaError
+    const badLimit = FORM_LIMIT_FIELDS.find((x) => !limits[x.key].unlimited && !(Number(limits[x.key].value) >= 0 && Number.isInteger(Number(limits[x.key].value)) && limits[x.key].value !== ''))
     if (badLimit) n.limits = `${badLimit.label} must be a whole number from 0, or Unlimited.`
     if (hasPlan && !draft && effectiveFrom === 'chosen') {
       const startsAt = zonedToIso(startLocal, timeZone)
@@ -95,7 +98,7 @@ export function EnterpriseLicenseDialog({ open, onClose, company, onCreated, has
   }
 
   // The licence fields the server takes. The contract is read as base64 here.
-  const licencePayload = (contractPdf) => {
+  const licencePayload = (contractPdf, ndaPdf) => {
     const startsAt = hasPlan && !draft && effectiveFrom === 'chosen' ? zonedToIso(startLocal, timeZone) : null
     return {
       licenseName: f.licenseName.trim(),
@@ -104,7 +107,8 @@ export function EnterpriseLicenseDialog({ open, onClose, company, onCreated, has
       milestones: rows.map((r) => ({ name: r.name.trim(), amount: Number(r.amount), note: r.note.trim() })),
       deliveryType: f.deliveryType || null,
       contractPdf,
-      limits: Object.fromEntries(LIMIT_FIELDS.map((x) => [x.key, limits[x.key].unlimited ? { unlimited: true } : { value: Number(limits[x.key].value) }])),
+      ndaPdf,
+      limits: withDerivedRoleLimits(Object.fromEntries(FORM_LIMIT_FIELDS.map((x) => [x.key, limits[x.key].unlimited ? { unlimited: true } : { value: Number(limits[x.key].value) }]))),
       effectiveFrom: hasPlan && !draft ? effectiveFrom : 'immediate',
       startsAt,
       productName: f.productName.trim(),
@@ -118,13 +122,15 @@ export function EnterpriseLicenseDialog({ open, onClose, company, onCreated, has
     setSaving(true)
     setErrors((x) => ({ ...x, submit: undefined }))
     let contractPdf
+    let ndaPdf
     try {
       contractPdf = await readPdf(contract)
+      ndaPdf = await readPdf(nda)
     } catch (err) {
       setSaving(false)
       return setErrors((x) => ({ ...x, contract: err.message }))
     }
-    const payload = licencePayload(contractPdf)
+    const payload = licencePayload(contractPdf, ndaPdf)
     if (draft) {
       // Add Company saves it with the company. The logo goes up after that, as the licence record needs the company.
       setSaving(false)
@@ -158,7 +164,7 @@ export function EnterpriseLicenseDialog({ open, onClose, company, onCreated, has
     : effectiveFrom === 'next_cycle' ? 'Next billing cycle'
       : effectiveFrom === 'immediate' ? 'Immediately'
         : `${startLocal.replace('T', ' at ')} (${timeZone})`
-  const limitsText = (x) => (limits[x.key].unlimited ? 'Unlimited' : limits[x.key].value)
+  const limitsText = (x) => { const l = withDerivedRoleLimits(limits)[x.key]; return l.unlimited ? 'Unlimited' : l.value }
   const contractPreview = () => {
     if (!contract) return
     const url = URL.createObjectURL(contract)
@@ -207,6 +213,7 @@ export function EnterpriseLicenseDialog({ open, onClose, company, onCreated, has
             <div><dt className="text-xs text-muted-foreground">Product name</dt><dd className="font-semibold">{f.productName}</dd></div>
             <div><dt className="text-xs text-muted-foreground">Domain</dt><dd className="font-semibold">{f.domain || '—'}</dd></div>
             <div><dt className="text-xs text-muted-foreground">Contract</dt><dd className="font-semibold break-all">{contract?.name}</dd></div>
+            <div><dt className="text-xs text-muted-foreground">NDA</dt><dd className="font-semibold break-all">{nda?.name}</dd></div>
             <div><dt className="text-xs text-muted-foreground">Logo</dt><dd className="font-semibold break-all">{logo?.name || 'None'}</dd></div>
           </dl>
           {errors.submit ? <p role="alert" className="text-sm text-red-600">{errors.submit}</p> : null}
@@ -261,8 +268,9 @@ export function EnterpriseLicenseDialog({ open, onClose, company, onCreated, has
         <fieldset className="space-y-3 rounded-xl border border-border p-4">
           <legend className="px-1 text-sm font-semibold">Limits</legend>
           <p className="text-xs text-muted-foreground">All start as Unlimited. Set a number to limit that item. Enforced once the licence is live.</p>
+          <p className="text-xs text-muted-foreground">{BRANCH_ROLE_NOTE}</p>
           <div className="grid gap-3 sm:grid-cols-2">
-            {LIMIT_FIELDS.map((x) => (
+            {FORM_LIMIT_FIELDS.map((x) => (
               <div key={x.key} className="flex flex-wrap items-end gap-2">
                 <TextField label={x.label} type="number" min="0" step="1" disabled={limits[x.key].unlimited}
                   value={limits[x.key].value} onChange={(e) => setLimit(x.key, { value: e.target.value })} className="min-w-[8rem] flex-1" />
@@ -311,7 +319,10 @@ export function EnterpriseLicenseDialog({ open, onClose, company, onCreated, has
         <div className="space-y-2">
           <PdfField id="enterprise-contract" label="Contract (PDF)" required file={contract}
             onChange={(file) => { setContract(file); setErrors((x) => ({ ...x, contract: undefined })) }}
-            error={errors.contract} hint="Sent to the Company Admin with the first invoice. The signed copy is uploaded when the first milestone is paid." />
+            error={errors.contract} hint="Sent to the Company Admin with the first invoice, together with the NDA. The signed contract is uploaded when the first milestone is paid." />
+          <PdfField id="enterprise-nda" label="NDA (PDF)" required file={nda}
+            onChange={(file) => { setNda(file); setErrors((x) => ({ ...x, nda: undefined })) }}
+            error={errors.nda} hint="Sent with the contract on the first invoice. The signed NDA is uploaded when the first milestone is paid." />
           {contract && (
             <Button variant="secondary" size="sm" onClick={contractPreview}><Eye className="size-4" aria-hidden="true" />Preview contract</Button>
           )}

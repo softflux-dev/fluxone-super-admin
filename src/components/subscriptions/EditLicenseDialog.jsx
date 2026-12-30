@@ -6,14 +6,14 @@ import { Plus } from 'lucide-react'
 import { billing } from '@/lib/billingStore'
 import { api } from '@/lib/api'
 import { toPaisa } from '@/components/subscriptions/LicenseFields'
-import { LIMIT_FIELDS, formatMoney } from '@/lib/subscriptions'
+import { FORM_LIMIT_FIELDS, BRANCH_ROLE_NOTE, withDerivedRoleLimits, formatMoney } from '@/lib/subscriptions'
 
 const DELIVERY = [['', 'Not set'], ['hosting', 'Hosting required'], ['source_code', 'Source code only']]
 const LOGO_MAX_BYTES = 10 * 1024 * 1024
 const LOGO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 
 // The limits in the form shape: unlimited, or a number. Stored limits that are missing count as Unlimited.
-const formLimits = (stored = {}) => Object.fromEntries(LIMIT_FIELDS.map((f) => {
+const formLimits = (stored = {}) => Object.fromEntries(FORM_LIMIT_FIELDS.map((f) => {
   const l = stored[f.key]
   return [f.key, l && !l.unlimited ? { unlimited: false, value: String(l.value) } : { unlimited: true, value: '' }]
 }))
@@ -93,7 +93,7 @@ export function EditLicenseDialog({ tierId, onClose, onSaved }) {
     for (const m of unissued.slice(0, -1)) {
       if (!(Number(amounts[m.id]) > 0)) n[`amount-${m.id}`] = `Enter a price above 0 for ${m.name}.`
     }
-    const badLimit = LIMIT_FIELDS.find((x) => !limits[x.key].unlimited && !(Number.isInteger(Number(limits[x.key].value)) && Number(limits[x.key].value) >= 0 && limits[x.key].value !== ''))
+    const badLimit = FORM_LIMIT_FIELDS.find((x) => !limits[x.key].unlimited && !(Number.isInteger(Number(limits[x.key].value)) && Number(limits[x.key].value) >= 0 && limits[x.key].value !== ''))
     if (badLimit) n.limits = `${badLimit.label} must be a whole number from 0, or Unlimited.`
     if (logo && !LOGO_TYPES.includes(logo.type)) n.logo = 'Use a JPG, PNG or WebP image.'
     if (logo && logo.size > LOGO_MAX_BYTES) n.logo = 'The logo must be 10 MB or smaller.'
@@ -121,7 +121,7 @@ export function EditLicenseDialog({ tierId, onClose, onSaved }) {
       environmentNotes: f.environmentNotes.trim(),
       deliveryType: f.deliveryType || null,
       fee: Number(f.fee),
-      limits: Object.fromEntries(LIMIT_FIELDS.map((x) => [x.key, limits[x.key].unlimited ? { unlimited: true } : { value: Number(limits[x.key].value) }])),
+      limits: withDerivedRoleLimits(Object.fromEntries(FORM_LIMIT_FIELDS.map((x) => [x.key, limits[x.key].unlimited ? { unlimited: true } : { value: Number(limits[x.key].value) }]))),
       amounts: unissued.slice(0, -1).map((m) => ({ id: m.id, amount: Number(amounts[m.id]) })),
       notes: license.milestones.map((m) => ({ id: m.id, note: notes[m.id] || '' })),
       ...(logoUrl !== undefined ? { logoUrl } : {}),
@@ -198,8 +198,9 @@ export function EditLicenseDialog({ tierId, onClose, onSaved }) {
         <fieldset className="space-y-3 rounded-xl border border-border p-4">
           <legend className="px-1 text-sm font-semibold">Limits</legend>
           <p className="text-xs text-muted-foreground">Limits can change at any time. A limit below current use gives the company 48 hours to bring its use within it.</p>
+          <p className="text-xs text-muted-foreground">{BRANCH_ROLE_NOTE}</p>
           <div className="grid gap-3 sm:grid-cols-2">
-            {LIMIT_FIELDS.map((x) => (
+            {FORM_LIMIT_FIELDS.map((x) => (
               <div key={x.key} className="flex flex-wrap items-end gap-2">
                 <TextField label={x.label} type="number" min="0" step="1" disabled={limits[x.key].unlimited}
                   value={limits[x.key].value} onChange={(e) => setLimits((l) => ({ ...l, [x.key]: { ...l[x.key], value: e.target.value } }))} className="min-w-[8rem] flex-1" />

@@ -7,13 +7,24 @@
 
 export const LIMIT_FIELDS = [
   { key: 'maxBranches', label: 'Branches', group: 'Branches & employees', default: 1 },
-  { key: 'maxBranchManagers', label: 'Branch managers', group: 'Branches & employees', default: 1 },
-  { key: 'maxInventoryManagers', label: 'Inventory managers', group: 'Branches & employees', default: 1 },
+  { key: 'maxBranchManagers', label: 'Branch managers', group: 'Branches & employees', default: 1, derived: true },
+  { key: 'maxInventoryManagers', label: 'Inventory managers', group: 'Branches & employees', default: 1, derived: true },
   { key: 'maxCashiers', label: 'Cashiers', group: 'Branches & employees', default: 1 },
   { key: 'maxTotalEmployees', label: 'Total employees (overall cap)', group: 'Branches & employees', optional: true, default: 10 },
   { key: 'maxProducts', label: 'Products', group: 'Products', default: 10 },
   { key: 'maxBundles', label: 'Bundles', group: 'Bundles', default: 5 },
 ]
+
+// Branch managers and inventory managers are not typed: each branch has one of each, so they follow the Branches limit.
+export const FORM_LIMIT_FIELDS = LIMIT_FIELDS.filter((f) => !f.derived)
+export const BRANCH_ROLE_NOTE = 'Only one branch has one Branch Manager and one Inventory Manager. Their limits are set by the Branches limit automatically.'
+
+// Copies the Branches limit into the branch manager and inventory manager limits. Works on stored and form shapes.
+export function withDerivedRoleLimits(limits) {
+  const b = limits.maxBranches
+  if (!b) return limits
+  return { ...limits, maxBranchManagers: { ...b }, maxInventoryManagers: { ...b } }
+}
 
 export const ROLE_LIMIT_KEYS = ['maxBranchManagers', 'maxInventoryManagers', 'maxCashiers']
 export const BILLING_CYCLES = ['Monthly', 'Quarterly', 'Yearly', 'One-time license']
@@ -25,11 +36,11 @@ export const INVOICE_TYPES = ['Subscription', 'Custom', 'Enterprise License', 'M
 export const blankLimit = (f) => ({ on: !f.optional, unlimited: false, value: String(f.default) })
 
 export function blankLimits() {
-  return Object.fromEntries(LIMIT_FIELDS.map((f) => [f.key, blankLimit(f)]))
+  return Object.fromEntries(FORM_LIMIT_FIELDS.map((f) => [f.key, blankLimit(f)]))
 }
 
 export function limitsFromTier(limits) {
-  return Object.fromEntries(LIMIT_FIELDS.map((f) => {
+  return Object.fromEntries(FORM_LIMIT_FIELDS.map((f) => {
     const l = limits?.[f.key]
     if (!l) return [f.key, { on: false, unlimited: false, value: '0' }]
     return [f.key, { on: true, unlimited: !!l.unlimited, value: l.unlimited ? '' : String(l.value) }]
@@ -38,11 +49,11 @@ export function limitsFromTier(limits) {
 
 // Turns a form limit into the stored shape.
 export function storeLimits(form) {
-  return Object.fromEntries(LIMIT_FIELDS.map((f) => {
+  return withDerivedRoleLimits(Object.fromEntries(FORM_LIMIT_FIELDS.map((f) => {
     const l = form[f.key]
     if (!l.on) return [f.key, null]
     return [f.key, l.unlimited ? { unlimited: true } : { value: Number(l.value) }]
-  }))
+  })))
 }
 
 export function limitText(l) {
@@ -68,7 +79,7 @@ export function validateTier(form, tiers, editingId) {
   if (form.price === '' || !(price >= 0)) e.price = 'Enter a price of zero or more.'
   else if (price > 0 && !form.billingCycle) e.billingCycle = 'Choose a billing cycle for a paid tier.'
 
-  for (const f of LIMIT_FIELDS) {
+  for (const f of FORM_LIMIT_FIELDS) {
     const l = form[f.key]
     if (!l.on || l.unlimited) continue
     if (!/^\d+$/.test(String(l.value).trim())) e[f.key] = 'Enter a whole number, zero or more.'
@@ -77,7 +88,7 @@ export function validateTier(form, tiers, editingId) {
   const total = form.maxTotalEmployees
   if (total.on && !total.unlimited && !e.maxTotalEmployees) {
     const roleMax = ROLE_LIMIT_KEYS
-      .map((k) => form[k])
+      .map((k) => withDerivedRoleLimits(form)[k])
       .filter((l) => l.on && !l.unlimited)
       .map((l) => Number(l.value))
     if (roleMax.length && Number(total.value) < Math.max(...roleMax)) {
@@ -132,7 +143,7 @@ export const MOCK_TIERS = [
   {
     id: 'tier-basic-2025', name: 'Basic 2025', kind: 'standard', description: 'Retired plan.',
     price: 19, billingCycle: 'Monthly', status: 'inactive',
-    limits: { maxBranches: L(2), maxBranchManagers: L(2), maxInventoryManagers: L(1), maxCashiers: L(4), maxTotalEmployees: null, maxProducts: L(100), maxBundles: L(0) },
+    limits: { maxBranches: L(2), maxBranchManagers: L(2), maxInventoryManagers: L(2), maxCashiers: L(4), maxTotalEmployees: null, maxProducts: L(100), maxBundles: L(0) },
   },
 ]
 
