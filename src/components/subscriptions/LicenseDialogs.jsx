@@ -81,6 +81,7 @@ export function NextMilestoneDialog({ license, milestone, onClose, onDone }) {
   const pending = license.milestones.filter((m) => m.status === 'scheduled')
   const last = pending[pending.length - 1]
   const [sendOn, setSendOn] = useState('')
+  const [note, setNote] = useState(milestone.note || '')
   const [amounts, setAmounts] = useState(() => Object.fromEntries(pending.map((m) => [m.id, String(m.amount)])))
   const [errors, setErrors] = useState({})
   const [saving, setSaving] = useState(false)
@@ -110,7 +111,7 @@ export function NextMilestoneDialog({ license, milestone, onClose, onDone }) {
     const changed = editable
       .filter((m) => toPaisa(amounts[m.id]) !== toPaisa(m.amount))
       .map((m) => ({ id: m.id, amount: Number(amounts[m.id]) }))
-    const err = await billing.scheduleMilestone(milestone.id, { sendOn, amounts: changed })
+    const err = await billing.scheduleMilestone(milestone.id, { sendOn, amounts: changed, note: note.trim() })
     setSaving(false)
     if (err) return setErrors({ submit: err })
     onDone()
@@ -158,6 +159,8 @@ export function NextMilestoneDialog({ license, milestone, onClose, onDone }) {
             </tbody>
           </table>
         </div>
+        <TextField label={`Note for ${milestone.name} (optional)`} value={note} onChange={(e) => setNote(e.target.value)}
+          hint="Kept on the milestone for the Super Admin and shown on its invoice." />
         <dl className="grid grid-cols-3 gap-3 text-sm">
           <div><dt className="text-xs text-muted-foreground">Licence fee</dt><dd className="tnum font-semibold">{formatMoney(license.fee)}</dd></div>
           <div><dt className="text-xs text-muted-foreground">Allocated</dt><dd className="tnum font-semibold">{formatMoney(allocated / 100)}</dd></div>

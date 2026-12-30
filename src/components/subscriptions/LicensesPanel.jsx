@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Download, FileText } from 'lucide-react'
+import { Download, FileText, Pencil } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { EmptyState, Skeleton } from '@/components/ui/misc'
 import { billing } from '@/lib/billingStore'
 import { formatMoney } from '@/lib/subscriptions'
 import { MilestonePaidDialog, NextMilestoneDialog } from '@/components/subscriptions/LicenseDialogs'
+import { EditLicenseDialog } from '@/components/subscriptions/EditLicenseDialog'
+import { LicenseBadge } from '@/components/subscriptions/LicenseBadge'
 
 const OPEN = ['unpaid', 'overdue']
 const STATUS_LABEL = { scheduled: 'Not issued', unpaid: 'Unpaid', overdue: 'Overdue', paid: 'Paid', cancelled: 'Cancelled' }
@@ -64,23 +66,27 @@ export function LicensesPanel() {
       {notice ? <p role="status" className="rounded-xl bg-muted p-3 text-sm">{notice}</p> : null}
       {error ? <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p> : null}
       {licenses?.length === 0 ? <EmptyState icon={FileText} title="No enterprise licences" body="Licences appear here once created for a company." /> : null}
+      {/* Flow 8.4: the issue date passed with a milestone unpaid. Nothing is blocked; the Super Admin is told here. */}
+      {(licenses || []).filter((l) => l.incompleteAtIssueDate).map((l) => (
+        <p key={`alert-${l.tierId}`} role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+          <span className="font-semibold">{l.name} ({l.companyName}):</span> payment is incomplete at the licence issue date ({l.issueDate}). Nothing is blocked. The Company Admin has been reminded.
+        </p>
+      ))}
 
       {(licenses || []).map((license) => {
         const firstPaid = license.milestones[0]?.status === 'paid'
         return (
           <div key={license.tierId} className="space-y-4 rounded-xl border border-border p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <p className="text-sm font-semibold">{license.name}</p>
-                <p className="text-xs text-muted-foreground">{license.companyName} · Fee {formatMoney(license.fee)} · Licence issue date {license.issueDate}</p>
-                <p className="mt-1 text-xs text-muted-foreground">{license.paidCount} of {license.total} milestones paid</p>
-              </div>
-              <div className="flex flex-wrap gap-2">
+              <LicenseBadge name={license.name} companyName={license.companyName} licenceId={license.licenceId}
+                issueDate={license.issueDate} productName={license.whiteLabel?.productName} logoUrl={license.whiteLabel?.logoUrl} />
+              <div className="flex flex-wrap items-start gap-2">
                 {license.fullyPaid ? <Badge tone="success">Fully paid</Badge> : null}
                 {license.incompleteAtIssueDate ? <Badge>Payment incomplete at licence issue date</Badge> : null}
                 {license.milestones.some((m) => m.status === 'overdue') ? <Badge>Payment overdue</Badge> : null}
               </div>
             </div>
+            <p className="text-xs text-muted-foreground">Fee {formatMoney(license.fee)} · {license.paidCount} of {license.total} milestones paid</p>
 
             <div className="flex flex-wrap gap-2 text-sm">
               <Button variant="secondary" size="sm" disabled={!license.files?.contract} onClick={() => download(license, 'contract')}>
@@ -88,6 +94,9 @@ export function LicensesPanel() {
               </Button>
               <Button variant="secondary" size="sm" disabled={!license.files?.signed} onClick={() => download(license, 'signed')}>
                 <Download className="size-4" aria-hidden="true" />{license.files?.signed ? 'Signed copy' : 'Signed copy not uploaded'}
+              </Button>
+              <Button variant="secondary" size="sm" onClick={() => setDialog({ kind: 'edit', tierId: license.tierId })}>
+                <Pencil className="size-4" aria-hidden="true" />Edit licence
               </Button>
             </div>
 
@@ -143,6 +152,9 @@ export function LicensesPanel() {
       {dialog?.kind === 'paid' && (
         <MilestonePaidDialog milestone={dialog.milestone} license={dialog.license} onClose={() => setDialog(null)}
           onDone={(l) => { setDialog(null); afterPaid(l, dialog.milestone) }} />
+      )}
+      {dialog?.kind === 'edit' && (
+        <EditLicenseDialog tierId={dialog.tierId} onClose={() => setDialog(null)} onSaved={() => { setNotice('Licence saved. Limits and details follow the change. Issued invoices are unchanged.'); load() }} />
       )}
       {dialog?.kind === 'next' && (
         <NextMilestoneDialog license={dialog.license} milestone={dialog.milestone} onClose={() => setDialog(null)}

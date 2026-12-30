@@ -315,12 +315,16 @@ export const billing = {
   // Sets the send date of the next milestone, with optional prices for the unissued milestones (the last one is the remainder).
   scheduleMilestone(milestoneId, p) {
     return run(() => api.post(`/super-admin/billing/milestones/${milestoneId}/schedule`, {
-      sendOn: p.sendOn, amounts: p.amounts || [],
+      sendOn: p.sendOn, amounts: p.amounts || [], note: p.note,
     }))
   },
 
   licenses() {
     return api.get('/super-admin/billing/licenses')
+  },
+  // Flow 8.6: edit a live licence. Pass only the fields that change; a fee change rebalances the unissued milestones.
+  updateLicense(tierId, p) {
+    return run(() => api.patch(`/super-admin/billing/licenses/${tierId}`, p))
   },
 
   downloadLicenseFile(tierId, kind, filename) {
