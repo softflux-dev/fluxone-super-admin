@@ -13,6 +13,7 @@ import { download } from '@/lib/api'
 import { useCompanies } from '@/lib/useCompanies'
 import { useBilling, billing } from '@/lib/billingStore'
 import { BillingAuditLog } from '@/components/subscriptions/BillingAuditLog'
+import { LicensesPanel } from '@/components/subscriptions/LicensesPanel'
 import { ScrollText } from 'lucide-react'
 import { INVOICE_STATUSES, INVOICE_TYPES, formatMoney } from '@/lib/subscriptions'
 
@@ -127,6 +128,7 @@ export default function InvoicesPage() {
         </label>
       </SearchStatusFilters>
 
+      <LicensesPanel />
       <TableCard title="List of billing invoices" description="Newest first. Mark as paid, remind or cancel from the row menu." busy={loaded && loading}>
         <div className="relative overflow-x-auto overscroll-x-contain">
           <table className="w-full min-w-[980px] text-sm">
@@ -171,7 +173,7 @@ export default function InvoicesPage() {
       </>}
 
       {dialog?.kind === 'view' && <InvoiceDetailDialog invoice={dialog.invoice} companyName={companyName(dialog.invoice.companyId)} onClose={() => setDialog(null)} onDownload={async () => { try { await download(`/super-admin/billing/invoices/${dialog.invoice.uid}/pdf`, `${dialog.invoice.id}.pdf`) } catch (e) { toast('error', e.message) } }} />}
-      {dialog?.kind === 'paid' && <MarkPaidDialog invoice={dialog.invoice} onClose={() => setDialog(null)} onSubmit={(p) => act(() => billing.markPaid(dialog.invoice.id, p), `${dialog.invoice.id} marked as paid.`)} />}
+      {dialog?.kind === 'paid' && <MarkPaidDialog invoice={dialog.invoice} onClose={() => setDialog(null)} onSubmit={(p) => act(async () => (await billing.markPaid(dialog.invoice.id, p)).error, `${dialog.invoice.id} marked as paid.`)} />}
       {dialog?.kind === 'unpaid' && <MarkUnpaidDialog invoice={dialog.invoice} onClose={() => setDialog(null)} onSubmit={(r) => act(() => billing.markUnpaid(dialog.invoice.id, r), `${dialog.invoice.id} is open again.`)} />}
       {dialog?.kind === 'cancel' && <CancelInvoiceDialog invoice={dialog.invoice} onClose={() => setDialog(null)} onSubmit={(r) => act(() => billing.cancelInvoice(dialog.invoice.id, r), `${dialog.invoice.id} cancelled.`)} />}
       {dialog?.kind === 'manual' && <ManualInvoiceDialog companies={companies} onClose={() => setDialog(null)}

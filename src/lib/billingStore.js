@@ -2,7 +2,7 @@
 // so a tier, plan or invoice saved on one screen shows on the others after the refresh.
 // Actions return null on success or an error message, so screens can toast the result.
 import { useEffect, useSyncExternalStore } from 'react'
-import { api } from '@/lib/api'
+import { api, download } from '@/lib/api'
 import { LIMIT_FIELDS } from '@/lib/subscriptions'
 
 const CYCLE_LABEL = { monthly: 'Monthly', quarterly: 'Quarterly', yearly: 'Yearly', one_time: 'One-time license' }
@@ -278,24 +278,50 @@ export const billing = {
     }))
   },
 
+  // Enterprise licence: the milestones must add up to the fee. The contract PDF is required ({ name, data } base64).
   createEnterpriseLicense(companyId, d) {
     return run(() => api.post(`/super-admin/billing/companies/${companyId}/enterprise`, {
       licenseName: d.licenseName,
       fee: d.fee,
-      issuedAt: d.issuedAt,
+      licenseIssueDate: d.licenseIssueDate,
+      milestones: d.milestones,
+      deliveryType: d.deliveryType || null,
+      contractPdf: d.contractPdf,
       productName: d.productName,
       domain: d.domain,
       brandColour: d.brandColour,
       environmentNotes: d.environmentNotes,
-      provisioning: d.provisioning,
       logoUrl: d.logoUrl || null,
     }))
   },
 
-  markPaid(displayId, p) {
-    return run(() => api.post(`/super-admin/billing/invoices/${invoiceUid(displayId)}/paid`, {
-      paidDate: p.paidDate, method: p.method, reference: p.reference,
+  // Marks an invoice paid. The first milestone of a licence also needs the signed copy ({ name, data } base64).
+  // Returns the licence progress for a milestone invoice, including whether the next send date is needed.
+  async markPaid(displayId, p) {
+    try {
+      const result = await api.post(`/super-admin/billing/invoices/${invoiceUid(displayId)}/paid`, {
+        paidDate: p.paidDate, method: p.method, reference: p.reference, signedCopy: p.signedCopy || undefined,
+      })
+      await refreshBilling()
+      return { error: null, license: result?.license ?? null }
+    } catch (err) {
+      return { error: err.message || 'Something went wrong. Please try again.', license: null }
+    }
+  },
+
+  // Sets the send date of the next milestone, with optional prices for the unissued milestones (the last one is the remainder).
+  scheduleMilestone(milestoneId, p) {
+    return run(() => api.post(`/super-admin/billing/milestones/${milestoneId}/schedule`, {
+      sendOn: p.sendOn, amounts: p.amounts || [],
     }))
+  },
+
+  licenses() {
+    return api.get('/super-admin/billing/licenses')
+  },
+
+  downloadLicenseFile(tierId, kind, filename) {
+    return download(`/super-admin/billing/licenses/${tierId}/files/${kind}`, filename)
   },
 
   markUnpaid(displayId, reason) {

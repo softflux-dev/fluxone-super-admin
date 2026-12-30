@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { AlertTriangle, Layers, Plus, RefreshCw, Repeat } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Dialog } from '@/components/ui/Dialog'
@@ -206,6 +207,17 @@ export function SubscriptionTab({ company, chooseOnOpen = false, onChooseOpened 
               <div><dt className="text-xs text-muted-foreground">Started</dt><dd className="mt-1 text-sm font-semibold">{day(plan.startedAt)}</dd></div>
               <div><dt className="text-xs text-muted-foreground">Next billing date</dt><dd className="mt-1 text-sm font-semibold">{plan.nextBillingDate ? day(plan.nextBillingDate) : '—'}</dd></div>
             </dl>
+            {plan.type !== 'Standard' && (
+              <div role="note" className="mt-4 flex flex-wrap items-start justify-between gap-3 rounded-xl border border-border bg-muted/60 p-3.5">
+                <p className="max-w-2xl text-sm">
+                  <span className="font-semibold">Custom plan.</span>{' '}
+                  Its price, limits and details can only be edited in the Subscriptions module. Changes there apply to each company from its next billing cycle.
+                </p>
+                <Link to="/subscriptions?tab=custom" className="inline-flex items-center text-sm font-semibold text-primary underline-offset-4 hover:underline">
+                  Open in Subscriptions
+                </Link>
+              </div>
+            )}
             {plan?.pendingTierChange && (
               <p role="status" className="mt-4 rounded-xl bg-muted p-3 text-sm">
                 Plan change from {day(plan.pendingTierChange.effectiveOn)}: {plan.pendingTierChange.lines}

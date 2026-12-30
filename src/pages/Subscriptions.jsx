@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Building2, Layers, Plus, RefreshCw, SearchX, SlidersHorizontal, TriangleAlert } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Dialog } from '@/components/ui/Dialog'
@@ -23,7 +24,10 @@ function LimitCell({ value, className }) {
 
 export default function SubscriptionsPage() {
   const { toast } = useStore()
-  const [tab, setTab] = useState('tiers')
+  // ?tab=custom opens the Custom tiers tab (linked from a company's Subscription tab).
+  const [params, setParams] = useSearchParams()
+  const tab = params.get('tab') === 'custom' ? 'custom' : 'tiers'
+  const setTab = (key) => setParams(key === 'custom' ? { tab: 'custom' } : {}, { replace: true })
   const { tiers, defaultId, settings, loaded, loading, error: loadError, ...shared } = useBilling()
   const companies = useCompanies()
   // First load: show skeleton rows, not the "No tiers yet" message. A failed first load gets a retry.
