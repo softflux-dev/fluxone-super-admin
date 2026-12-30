@@ -19,7 +19,7 @@ const Row = ({ label, children }) => (
 )
 
 // Read-only detail: line items, payment, notification log, status history.
-export function InvoiceDetailDialog({ invoice, companyName, onClose, onDownload }) {
+export function InvoiceDetailDialog({ invoice, companyName, onClose, onDownload, loading = false }) {
   if (!invoice) return null
   return (
     <Dialog open onClose={onClose} size="md" title={`Invoice ${invoice.id}`}
@@ -54,9 +54,16 @@ export function InvoiceDetailDialog({ invoice, companyName, onClose, onDownload 
 
         <section aria-label="Notification log">
           <h3 className="mb-2 text-sm font-semibold">Emails sent</h3>
-          {invoice.notifications.length
-            ? <ul className="space-y-1.5 text-sm">{invoice.notifications.map((n, i) => <li key={i} className="text-muted-foreground">{n.template} to {n.sentTo}, {n.sentAt} ({n.trigger})</li>)}</ul>
-            : <p className="text-sm text-muted-foreground">No emails sent yet.</p>}
+          {loading
+            ? <p className="text-sm text-muted-foreground">Loading emails…</p>
+            : invoice.notifications.length
+              ? <ul className="space-y-1.5 text-sm">{invoice.notifications.map((n, i) => (
+                <li key={i} className="text-muted-foreground">
+                  {n.template} to {n.sentTo}, {n.sentAt}
+                  {n.status === 'failed' ? <span className="text-red-600"> · not delivered{n.error ? `: ${n.error}` : ''}</span> : n.status === 'no_recipient' ? <span className="text-red-600"> · no Company Admin to email</span> : null}
+                </li>
+              ))}</ul>
+              : <p className="text-sm text-muted-foreground">No emails sent for this invoice.</p>}
         </section>
 
         <section aria-label="Status history">
@@ -73,20 +80,28 @@ export function MarkPaidDialog({ invoice, onClose, onSubmit }) {
   const [method, setMethod] = useState('')
   const [reference, setReference] = useState('')
   const [errors, setErrors] = useState({})
-  const submit = (e) => {
+  const [busy, setBusy] = useState(false)
+  const submit = async (e) => {
     e.preventDefault()
+    if (busy) return
     const errs = {}
     if (!paidDate) errs.paidDate = 'Choose the paid date.'
     else if (paidDate > today()) errs.paidDate = 'The paid date cannot be in the future.'
     if (!method) errs.method = 'Choose how the client paid.'
     setErrors(errs)
-    if (!Object.keys(errs).length) onSubmit({ paidDate, method, reference: reference.trim() })
+    if (Object.keys(errs).length) return
+    setBusy(true)
+    try {
+      await onSubmit({ paidDate, method, reference: reference.trim() })
+    } finally {
+      setBusy(false)
+    }
   }
   return (
-    <Dialog open onClose={onClose} size="sm" title="Mark as paid" description={`Record the payment for ${invoice.id}. The client paid outside the system.`}
+    <Dialog open onClose={busy ? () => {} : onClose} size="sm" title="Mark as paid" description={`Record the payment for ${invoice.id}. The client paid outside the system.`}
       footer={<>
-        <Button variant="secondary" onClick={onClose}>Cancel</Button>
-        <Button type="submit" form="mark-paid-form">Mark as paid</Button>
+        <Button variant="secondary" onClick={onClose} disabled={busy}>Cancel</Button>
+        <Button type="submit" form="mark-paid-form" loading={busy} disabled={busy}>{busy ? 'Saving…' : 'Mark as paid'}</Button>
       </>}>
       <form id="mark-paid-form" onSubmit={submit} noValidate className="grid gap-4">
         <TextField label="Paid date" type="date" required value={paidDate} max={today()} onChange={(e) => setPaidDate(e.target.value)} error={errors.paidDate} />
@@ -103,16 +118,23 @@ export function MarkPaidDialog({ invoice, onClose, onSubmit }) {
 export function CancelInvoiceDialog({ invoice, onClose, onSubmit }) {
   const [reason, setReason] = useState('')
   const [error, setError] = useState('')
-  const submit = (e) => {
+  const [busy, setBusy] = useState(false)
+  const submit = async (e) => {
     e.preventDefault()
+    if (busy) return
     if (!reason.trim()) return setError('Enter a reason. It is kept in the invoice history.')
-    onSubmit(reason.trim())
+    setBusy(true)
+    try {
+      await onSubmit(reason.trim())
+    } finally {
+      setBusy(false)
+    }
   }
   return (
-    <Dialog open onClose={onClose} size="sm" title="Cancel invoice" description={`${invoice.id} will be voided and kept for history. This cannot be undone.`}
+    <Dialog open onClose={busy ? () => {} : onClose} size="sm" title="Cancel invoice" description={`${invoice.id} will be voided and kept for history. This cannot be undone.`}
       footer={<>
-        <Button variant="secondary" onClick={onClose}>Keep invoice</Button>
-        <Button variant="danger" type="submit" form="cancel-invoice-form">Cancel invoice</Button>
+        <Button variant="secondary" onClick={onClose} disabled={busy}>Keep invoice</Button>
+        <Button variant="danger" type="submit" form="cancel-invoice-form" loading={busy} disabled={busy}>{busy ? 'Cancelling…' : 'Cancel invoice'}</Button>
       </>}>
       <form id="cancel-invoice-form" onSubmit={submit} noValidate>
         <TextAreaField label="Reason" required value={reason} onChange={(e) => { setReason(e.target.value); setError('') }} error={error} max={200} />
@@ -215,16 +237,23 @@ export function BillingSettingsDialog({ settings, onClose, onSave }) {
 export function MarkUnpaidDialog({ invoice, onClose, onSubmit }) {
   const [reason, setReason] = useState('')
   const [error, setError] = useState('')
-  const submit = (e) => {
+  const [busy, setBusy] = useState(false)
+  const submit = async (e) => {
     e.preventDefault()
+    if (busy) return
     if (!reason.trim()) return setError('Enter a reason. It is kept in the invoice history.')
-    onSubmit(reason.trim())
+    setBusy(true)
+    try {
+      await onSubmit(reason.trim())
+    } finally {
+      setBusy(false)
+    }
   }
   return (
-    <Dialog open onClose={onClose} size="sm" title="Mark as unpaid" description={`${invoice.id} goes back to open. The payment details are cleared.`}
+    <Dialog open onClose={busy ? () => {} : onClose} size="sm" title="Mark as unpaid" description={`${invoice.id} goes back to open. The payment details are cleared.`}
       footer={<>
-        <Button variant="secondary" onClick={onClose}>Keep as paid</Button>
-        <Button type="submit" form="mark-unpaid-form">Mark as unpaid</Button>
+        <Button variant="secondary" onClick={onClose} disabled={busy}>Keep as paid</Button>
+        <Button type="submit" form="mark-unpaid-form" loading={busy} disabled={busy}>{busy ? 'Saving…' : 'Mark as unpaid'}</Button>
       </>}>
       <form id="mark-unpaid-form" onSubmit={submit} noValidate>
         <TextAreaField label="Reason" required value={reason} onChange={(e) => { setReason(e.target.value); setError('') }} error={error} max={200} />

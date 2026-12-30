@@ -44,8 +44,8 @@ export function StoreProvider({ children }) {
   const toast = useCallback((kind, message) => {
     const id = Math.random().toString(36).slice(2)
     setToasts((t) => [...t, { id, kind, message }])
-    // Errors stay until dismissed; successes clear themselves.
-    if (kind !== 'error') setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 4500)
+    // Every toast clears itself. Errors stay a little longer so they can be read, but they do not stay until dismissed.
+    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), kind === 'error' ? 7000 : 4500)
   }, [])
   const dismissToast = useCallback((id) => setToasts((t) => t.filter((x) => x.id !== id)), [])
 

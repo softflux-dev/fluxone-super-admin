@@ -12,7 +12,7 @@ import {
 import { useStore } from '@/store'
 import { download } from '@/lib/api'
 import { useCompanies } from '@/lib/useCompanies'
-import { useBilling, billing } from '@/lib/billingStore'
+import { useBilling, billing, fetchInvoiceDetail } from '@/lib/billingStore'
 import { BillingAuditLog } from '@/components/subscriptions/BillingAuditLog'
 import { LicensesPanel } from '@/components/subscriptions/LicensesPanel'
 import { ScrollText } from 'lucide-react'
@@ -60,6 +60,18 @@ export default function InvoicesPage() {
   const open = invoices.filter((i) => OPEN.includes(i.status) && i.currency === settings.billingCurrency)
   const openTotal = open.reduce((sum, i) => sum + i.amount, 0)
   const overdueCount = invoices.filter((i) => i.status === 'Overdue').length
+
+  // Opens the invoice, then loads its emails and history. The list does not carry them.
+  const openView = async (inv) => {
+    setDialog({ kind: 'view', invoice: inv, loading: true })
+    try {
+      const full = await fetchInvoiceDetail(inv.uid)
+      setDialog((d) => (d?.kind === 'view' && d.invoice.uid === inv.uid ? { ...d, invoice: full, loading: false } : d))
+    } catch (e) {
+      setDialog((d) => (d?.kind === 'view' && d.invoice.uid === inv.uid ? { ...d, loading: false } : d))
+      toast('error', e.message || 'Could not load the invoice emails.')
+    }
+  }
 
   const act = async (fn, message) => {
     const err = await fn()
@@ -153,7 +165,7 @@ export default function InvoicesPage() {
                   <td className={td}><StatusBadge status={inv.status} /></td>
                   <td className={stickyTd}>
                     <RowActions subject={inv.id}
-                      onView={() => setDialog({ kind: 'view', invoice: inv })}
+                      onView={() => openView(inv)}
                       extra={[
                         OPEN.includes(inv.status) && { label: 'Mark as paid', icon: BadgeCheck, tone: 'positive', onClick: () => setDialog({ kind: 'paid', invoice: inv }) },
                         inv.status === 'Paid' && { label: 'Mark as unpaid', icon: Undo2, tone: 'primary', onClick: () => setDialog({ kind: 'unpaid', invoice: inv }) },
@@ -173,7 +185,7 @@ export default function InvoicesPage() {
       </TableCard>
       </>}
 
-      {dialog?.kind === 'view' && <InvoiceDetailDialog invoice={dialog.invoice} companyName={companyName(dialog.invoice.companyId)} onClose={() => setDialog(null)} onDownload={async () => { try { await download(`/super-admin/billing/invoices/${dialog.invoice.uid}/pdf`, `${dialog.invoice.id}.pdf`) } catch (e) { toast('error', e.message) } }} />}
+      {dialog?.kind === 'view' && <InvoiceDetailDialog invoice={dialog.invoice} loading={dialog.loading} companyName={companyName(dialog.invoice.companyId)} onClose={() => setDialog(null)} onDownload={async () => { try { await download(`/super-admin/billing/invoices/${dialog.invoice.uid}/pdf`, `${dialog.invoice.id}.pdf`) } catch (e) { toast('error', e.message) } }} />}
       {dialog?.kind === 'paid' && <MarkPaidDialog invoice={dialog.invoice} onClose={() => setDialog(null)} onSubmit={(p) => act(async () => (await billing.markPaid(dialog.invoice.id, p)).error, `${dialog.invoice.id} marked as paid.`)} />}
       {dialog?.kind === 'unpaid' && <MarkUnpaidDialog invoice={dialog.invoice} onClose={() => setDialog(null)} onSubmit={(r) => act(() => billing.markUnpaid(dialog.invoice.id, r), `${dialog.invoice.id} is open again.`)} />}
       {dialog?.kind === 'cancel' && <CancelInvoiceDialog invoice={dialog.invoice} onClose={() => setDialog(null)} onSubmit={(r) => act(() => billing.cancelInvoice(dialog.invoice.id, r), `${dialog.invoice.id} cancelled.`)} />}
