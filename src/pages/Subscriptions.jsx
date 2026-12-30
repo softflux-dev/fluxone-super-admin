@@ -1,17 +1,22 @@
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Building2, Layers, Plus, RefreshCw, SearchX, SlidersHorizontal, TriangleAlert } from 'lucide-react'
+import { Ban, Building2, Check, Layers, Plus, RefreshCw, SearchX, SlidersHorizontal, Star, Trash2, TriangleAlert } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Dialog } from '@/components/ui/Dialog'
-import { Avatar, EmptyState, PageHeader, SkeletonRows, StatusBadge, Tabs, panelProps } from '@/components/ui/misc'
-import { RowActions, TableCard, stickyTd, stickyTh, td, th } from '@/components/ui/table'
+import { Avatar, EmptyState, PageHeader, SkeletonRows, StatusBadge, TablePagination, Tabs, panelProps } from '@/components/ui/misc'
+import { TableCard, stickyTd, stickyTh, td, th } from '@/components/ui/table'
+import { RowActions } from '@/components/shared/RowActions'
+import { filterControl, filterLabel } from '@/components/shared/DateRangeFields'
 import { SearchStatusFilters } from '@/components/shared/SearchStatusFilters'
 import { TierDialog } from '@/components/subscriptions/TierDialog'
 import { useStore } from '@/store'
 import { useCompanies } from '@/lib/useCompanies'
 import { useBilling, billing, companiesOnTier, refreshBilling } from '@/lib/billingStore'
-import { formatMoney, storedLimitText } from '@/lib/subscriptions'
+import { BILLING_CYCLES, formatMoney, storedLimitText } from '@/lib/subscriptions'
 import { cn } from '@/lib/utils'
+
+const EMPTY_TIER_FILTERS = { billingCycle: '', usage: '' }
+const EMPTY_CUSTOM_FILTERS = { type: '', companyId: '' }
 
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1)
 const priceText = (t, currency) => (t.price === 0 ? 'Free' : `${formatMoney(t.price, currency)} / ${t.billingCycle}`)
@@ -27,28 +32,87 @@ export default function SubscriptionsPage() {
   // ?tab=custom opens the Custom tiers tab (linked from a company's Subscription tab).
   const [params, setParams] = useSearchParams()
   const tab = params.get('tab') === 'custom' ? 'custom' : 'tiers'
+  const isTiersTab = tab === 'tiers'
   const setTab = (key) => setParams(key === 'custom' ? { tab: 'custom' } : {}, { replace: true })
-  const { tiers, defaultId, settings, loaded, loading, error: loadError, ...shared } = useBilling()
+  const { tiers, defaultId, settings, loaded, loading, error: loadError, assignments } = useBilling()
   const companies = useCompanies()
   // First load: show skeleton rows, not the "No tiers yet" message. A failed first load gets a retry.
   const firstLoad = !loaded && !loadError
   const failed = !loaded && !!loadError
   const [q, setQ] = useState('')
   const [status, setStatus] = useState('all')
+  const [tierFilters, setTierFilters] = useState(EMPTY_TIER_FILTERS)
+  const [customFilters, setCustomFilters] = useState(EMPTY_CUSTOM_FILTERS)
+  const [pagination, setPagination] = useState({
+    tiers: { page: 1, perPage: 8 },
+    custom: { page: 1, perPage: 8 },
+  })
   const [editor, setEditor] = useState(null) // { tier: null | tier }
   const [viewing, setViewing] = useState(null) // tier whose companies are listed
 
-  const companiesOn = (tierId) => companiesOnTier({ assignments: shared.assignments }, tierId)
+  const companiesOn = (tierId) => companiesOnTier({ assignments }, tierId)
     .map((id) => companies.find((c) => c.id === id) ?? { id, name: id, adminEmail: '' })
-  const companyName = (id) => companies.find((c) => c.id === id)?.name ?? id
+  const companyNames = useMemo(() => new Map(companies.map((c) => [c.id, c.name])), [companies])
+  const { billingCycle, usage } = tierFilters
+  const { type, companyId } = customFilters
+  const hasFilters = Boolean(q || status !== 'all' || (isTiersTab ? billingCycle || usage : type || companyId))
+
+  const companyOptions = useMemo(() => {
+    const options = new Map()
+    for (const tier of tiers) {
+      if (tier.kind === 'custom' && tier.companyId) {
+        options.set(tier.companyId, companyNames.get(tier.companyId) ?? tier.companyName ?? tier.companyId)
+      }
+    }
+    return [...options].sort((a, b) => a[1].localeCompare(b[1]))
+  }, [tiers, companyNames])
 
   const rows = useMemo(() => {
     const term = q.trim().toLowerCase()
     return tiers
-      .filter((t) => (tab === 'tiers' ? t.kind === 'standard' : t.kind === 'custom'))
-      .filter((t) => (status === 'all' ? true : t.status === status))
-      .filter((t) => !term || t.name.toLowerCase().includes(term) || (t.companyId && companyName(t.companyId).toLowerCase().includes(term)))
-  }, [tiers, tab, status, q]) // eslint-disable-line react-hooks/exhaustive-deps
+      .filter((tier) => tier.kind === (isTiersTab ? 'standard' : 'custom'))
+      .filter((tier) => status === 'all' || tier.status === status)
+      .filter((tier) => {
+        const name = companyNames.get(tier.companyId) ?? tier.companyName ?? tier.companyId ?? ''
+        return !term || tier.name.toLowerCase().includes(term) || name.toLowerCase().includes(term)
+      })
+      .filter((tier) => {
+        if (!isTiersTab) {
+          return (!type || tier.type === type) && (!companyId || tier.companyId === companyId)
+        }
+        if (billingCycle && (tier.price === 0 ? 'free' : tier.billingCycle) !== billingCycle) return false
+        if (!usage) return true
+        const assigned = companiesOnTier({ assignments }, tier.id).length > 0
+        return assigned === (usage === 'assigned')
+      })
+  }, [tiers, isTiersTab, status, q, companyNames, type, companyId, billingCycle, usage, assignments])
+
+  const { perPage } = pagination[tab]
+  const page = Math.min(pagination[tab].page, Math.max(1, Math.ceil(rows.length / perPage)))
+  const pageRows = rows.slice((page - 1) * perPage, page * perPage)
+
+  const updatePage = (next) => {
+    setPagination((current) => ({ ...current, [tab]: { ...current[tab], ...next } }))
+  }
+  const resetPages = () => {
+    setPagination((current) => ({
+      tiers: { ...current.tiers, page: 1 },
+      custom: { ...current.custom, page: 1 },
+    }))
+  }
+  const updateTabFilters = (next) => {
+    const setFilters = isTiersTab ? setTierFilters : setCustomFilters
+    setFilters((current) => ({ ...current, ...next }))
+    updatePage({ page: 1 })
+  }
+  const clearFilters = () => {
+    if (isTiersTab) setTierFilters(EMPTY_TIER_FILTERS)
+    else setCustomFilters(EMPTY_CUSTOM_FILTERS)
+    setQ('')
+    setStatus('all')
+    if (q || status !== 'all') resetPages()
+    else updatePage({ page: 1 })
+  }
 
   // The editor stays open with its loader until the save has finished. It closes only on success.
   const saveTier = async (payload) => {
@@ -80,25 +144,24 @@ export default function SubscriptionsPage() {
     if (err) return toast('error', err)
     toast('success', `${t.name} is now the default tier.`)
   }
-  // Flow 7 menu: the default tier has no Deactivate or Delete. Delete is shown disabled, with the reason, when the tier has history.
+  // Standard tier actions: the default tier has no Deactivate or Delete. Delete is shown disabled, with the reason, when the tier has history.
   const tierActions = (t) => {
     const isDefault = t.id === defaultId
     const actions = []
     if (t.status === 'active') {
-      if (!isDefault) actions.push({ label: 'Make default', icon: undefined, onSelect: () => setDefaulting(t) })
-      if (!isDefault) actions.push({ label: 'Deactivate', icon: undefined, onSelect: () => setDeactivating(t) })
+      if (!isDefault) actions.push({ label: 'Make default', icon: Star, tone: 'primary', onClick: () => setDefaulting(t) })
+      if (!isDefault) actions.push({ label: 'Deactivate', icon: Ban, tone: 'negative', onClick: () => setDeactivating(t) })
     } else {
-      actions.push({ label: 'Activate', icon: undefined, onSelect: () => setActive(t, true) })
+      actions.push({ label: 'Activate', icon: Check, tone: 'positive', onClick: () => setActive(t, true) })
     }
     if (!isDefault) {
       const used = t.companiesEver > 0
-      actions.push({ label: 'Delete', icon: undefined, disabled: used, hint: 'This tier has been used by companies and cannot be deleted',
-        onSelect: () => setDeleting(t) })
+      actions.push({ label: 'Delete', icon: Trash2, tone: 'negative', disabled: used, hint: 'This tier has been used by companies and cannot be deleted',
+        onClick: () => setDeleting(t) })
     }
     return actions
   }
 
-  const isTiersTab = tab === 'tiers'
   const empty = loaded && rows.length === 0
 
   return (
@@ -113,12 +176,52 @@ export default function SubscriptionsPage() {
         <SearchStatusFilters
           searchLabel={isTiersTab ? 'Search tiers' : 'Search tiers or companies'}
           q={q}
-          onSearchChange={setQ}
+          onSearchChange={(value) => { setQ(value); resetPages() }}
           status={status}
-          onStatusChange={setStatus}
+          onStatusChange={(value) => { setStatus(value); resetPages() }}
           options={[{ value: 'all', label: 'All statuses' }, { value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }]}
-          onClear={q || status !== 'all' ? () => { setQ(''); setStatus('all') } : undefined}
-        />
+          onClear={hasFilters ? clearFilters : undefined}
+        >
+          {isTiersTab && (
+            <label className={filterLabel}>
+              <span>Billing cycle</span>
+              <select className={filterControl} value={billingCycle} onChange={(event) => updateTabFilters({ billingCycle: event.target.value })}>
+                <option value="">All billing cycles</option>
+                <option value="free">Free</option>
+                {BILLING_CYCLES.map((cycle) => <option key={cycle} value={cycle}>{cycle}</option>)}
+              </select>
+            </label>
+          )}
+          {isTiersTab && (
+            <label className={filterLabel}>
+              <span>Company usage</span>
+              <select className={filterControl} value={usage} onChange={(event) => updateTabFilters({ usage: event.target.value })}>
+                <option value="">All usage</option>
+                <option value="assigned">Assigned</option>
+                <option value="unassigned">Unassigned</option>
+              </select>
+            </label>
+          )}
+          {!isTiersTab && (
+            <label className={filterLabel}>
+              <span>Type</span>
+              <select className={filterControl} value={type} onChange={(event) => updateTabFilters({ type: event.target.value })}>
+                <option value="">All types</option>
+                <option>Custom Limits</option>
+                <option>Enterprise License</option>
+              </select>
+            </label>
+          )}
+          {!isTiersTab && (
+            <label className={filterLabel}>
+              <span>Company</span>
+              <select className={filterControl} value={companyId} onChange={(event) => updateTabFilters({ companyId: event.target.value })}>
+                <option value="">All companies</option>
+                {companyOptions.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+              </select>
+            </label>
+          )}
+        </SearchStatusFilters>
 
         <TableCard title={isTiersTab ? 'List of tiers' : 'List of custom tiers'} busy={loaded && loading}
           description={isTiersTab ? 'Standard tiers available to every company. Deactivate a tier to hide it from plan dropdowns.' : 'Tiers made for one company. Created from the company’s account page.'}>
@@ -143,7 +246,7 @@ export default function SubscriptionsPage() {
               </tr></thead>
               <tbody>
                 {firstLoad && <SkeletonRows rows={5} cols={9} />}
-                {!firstLoad && rows.map((t) => {
+                {!firstLoad && pageRows.map((t) => {
                   const on = companiesOn(t.id).length
                   return (
                     <tr key={t.id} className="group border-t border-border/70 transition-colors duration-150 hover:bg-muted">
@@ -158,9 +261,9 @@ export default function SubscriptionsPage() {
                           </div>
                         ) : (
                           <div className="flex items-center gap-2.5">
-                            <Avatar name={companyName(t.companyId)} size="sm" />
+                            <Avatar name={companyNames.get(t.companyId) ?? t.companyName ?? t.companyId} size="sm" />
                             <div className="min-w-0">
-                              <span className="block text-sm font-semibold">{companyName(t.companyId)}</span>
+                              <span className="block text-sm font-semibold">{companyNames.get(t.companyId) ?? t.companyName ?? t.companyId}</span>
                               <span className="block text-[11px] text-muted-foreground">{t.name}</span>
                             </div>
                           </div>
@@ -197,9 +300,14 @@ export default function SubscriptionsPage() {
             </table>
           </div>
           {empty && (
-            q || status !== 'all'
-              ? <EmptyState icon={SearchX} title="No tiers match" body="Try a different name or clear the filters." action={<Button variant="secondary" onClick={() => { setQ(''); setStatus('all') }}>Clear filters</Button>} />
+            hasFilters
+              ? <EmptyState icon={SearchX} title="No tiers match" body="Try a different name or clear the filters." action={<Button variant="secondary" onClick={clearFilters}>Clear filters</Button>} />
               : <EmptyState icon={Building2} title={isTiersTab ? 'No tiers yet' : 'No custom tiers yet'} body={isTiersTab ? 'Create the first tier to start assigning plans.' : 'Custom tiers appear here once a company has one.'} />
+          )}
+          {loaded && (
+            <TablePagination page={page} perPage={perPage} total={rows.length}
+              onPage={(nextPage) => updatePage({ page: nextPage })}
+              onPerPage={(nextPerPage) => updatePage({ page: 1, perPage: nextPerPage })} />
           )}
           </>
           )}

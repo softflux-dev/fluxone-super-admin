@@ -4,7 +4,8 @@ import { Button } from '@/components/ui/Button'
 import { filterControl, filterLabel } from '@/components/shared/DateRangeFields'
 import { SearchStatusFilters } from '@/components/shared/SearchStatusFilters'
 import { EmptyState, PageHeader, Pagination, SkeletonRows, StatusBadge, Tabs } from '@/components/ui/misc'
-import { RowActions, TableCard, stickyTd, stickyTh, td, th } from '@/components/ui/table'
+import { TableCard, stickyTd, stickyTh, td, th } from '@/components/ui/table'
+import { RowActions } from '@/components/shared/RowActions'
 import {
   BillingSettingsDialog, CancelInvoiceDialog, InvoiceDetailDialog, ManualInvoiceDialog, MarkPaidDialog, MarkUnpaidDialog,
 } from '@/components/subscriptions/InvoiceDialogs'
@@ -154,11 +155,11 @@ export default function InvoicesPage() {
                     <RowActions subject={inv.id}
                       onView={() => setDialog({ kind: 'view', invoice: inv })}
                       extra={[
-                        OPEN.includes(inv.status) && { label: 'Mark as paid', icon: BadgeCheck, onSelect: () => setDialog({ kind: 'paid', invoice: inv }) },
-                        inv.status === 'Paid' && { label: 'Mark as unpaid', icon: Undo2, onSelect: () => setDialog({ kind: 'unpaid', invoice: inv }) },
-                        OPEN.includes(inv.status) && { label: 'Send reminder', icon: Bell, onSelect: async () => { const err = await billing.sendReminder(inv.id); if (err) toast('error', err); else toast('success', 'Reminder sent to the Company Admin.') } },
-                        !['Paid', 'Cancelled'].includes(inv.status) && { label: 'Cancel invoice', icon: Ban, onSelect: () => setDialog({ kind: 'cancel', invoice: inv }) },
-                      ].filter(Boolean)} />
+                        OPEN.includes(inv.status) && { label: 'Mark as paid', icon: BadgeCheck, tone: 'positive', onClick: () => setDialog({ kind: 'paid', invoice: inv }) },
+                        inv.status === 'Paid' && { label: 'Mark as unpaid', icon: Undo2, tone: 'primary', onClick: () => setDialog({ kind: 'unpaid', invoice: inv }) },
+                        OPEN.includes(inv.status) && { label: 'Send reminder', icon: Bell, tone: 'primary', onClick: async () => { const err = await billing.sendReminder(inv.id); if (err) toast('error', err); else toast('success', 'Reminder sent to the Company Admin.') } },
+                        !['Paid', 'Cancelled'].includes(inv.status) && { label: 'Cancel invoice', icon: Ban, tone: 'negative', onClick: () => setDialog({ kind: 'cancel', invoice: inv }) },
+                      ]} />
                   </td>
                 </tr>
               ))}
