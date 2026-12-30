@@ -14,7 +14,11 @@ const EFFECTIVE = [
   ['chosen', 'Choose start date and time'],
 ]
 const defaultLimits = () => Object.fromEntries(LIMIT_FIELDS.map((f) => [f.key, { unlimited: true, value: '' }]))
-const nowLocal = () => new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 16)
+// Two days ahead, as wall-clock time in the system zone (the default time zone in the form).
+const nowLocal = () => {
+  const d = new Date(Date.now() + 2 * 86400000)
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
+}
 
 const LOGO_MAX_BYTES = 10 * 1024 * 1024
 const LOGO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
