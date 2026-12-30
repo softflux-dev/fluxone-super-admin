@@ -25,6 +25,33 @@ export function readPdf(file) {
   })
 }
 
+// Time zones for the "Effective from" choice. Defaults to the system zone.
+export function systemTimeZone() {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+}
+export function timeZones() {
+  try { return Intl.supportedValuesOf('timeZone') } catch { return [systemTimeZone()] }
+}
+
+// Milliseconds a zone is ahead of UTC at the instant ts.
+function zoneOffsetMs(ts, tz) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
+    timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
+  }).formatToParts(new Date(ts)).map((x) => [x.type, x.value]))
+  const asUtc = Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day), Number(p.hour), Number(p.minute), Number(p.second))
+  return asUtc - Math.floor(ts / 1000) * 1000
+}
+
+// Turns a wall-clock time in a zone ("2027-01-15T09:30" in Asia/Karachi) into an ISO instant.
+export function zonedToIso(local, tz) {
+  const [d, t] = local.split('T')
+  const [y, mo, da] = d.split('-').map(Number)
+  const [h, mi] = t.split(':').map(Number)
+  const guess = Date.UTC(y, mo - 1, da, h, mi)
+  const first = guess - zoneOffsetMs(guess, tz)
+  return new Date(guess - zoneOffsetMs(first, tz)).toISOString()
+}
+
 // A file picker for one PDF. Visible label, file name, and the error text.
 export function PdfField({ id, label, file, onChange, error, hint, required = false, currentName = null }) {
   return (

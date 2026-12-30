@@ -7,6 +7,7 @@ import { SelectField } from '@/components/ui/fields'
 import { EmptyState, Skeleton } from '@/components/ui/misc'
 import { TierDialog } from '@/components/subscriptions/TierDialog'
 import { EnterpriseLicenseDialog } from '@/components/subscriptions/EnterpriseLicenseDialog'
+import { CreateTierChooser } from '@/components/subscriptions/CreateTierChooser'
 import { useBilling, billing, planFor, refreshBilling } from '@/lib/billingStore'
 import { useStore } from '@/store'
 import {
@@ -293,22 +294,11 @@ export function SubscriptionTab({ company, chooseOnOpen = false, onChooseOpened 
             if (tier) setNotice(`${tier.name} ${effective === BILLING_TODAY ? 'is active now' : `takes effect on ${day(effective)}`}. The Company Admin is emailed.`)
           }} />
       )}
-      {choosing && (
-        <Dialog open onClose={() => setChoosing(false)} title="Create custom tier" description={`Choose the kind of tier for ${company.name}.`}>
-          <div className="grid gap-3">
-            <button type="button" onClick={() => { setChoosing(false); setCustomizing(true) }} className="rounded-xl border border-border p-4 text-left transition-colors hover:bg-muted">
-              <span className="block text-sm font-semibold">Custom Limits</span>
-              <span className="mt-1 block text-[13px] text-muted-foreground">Starts from the current plan with its own limits and price. Only this company can use it.</span>
-            </button>
-            <button type="button" onClick={() => { setChoosing(false); setEnterprise(true) }} className="rounded-xl border border-border p-4 text-left transition-colors hover:bg-muted">
-              <span className="block text-sm font-semibold">Enterprise White-Label License</span>
-              <span className="mt-1 block text-[13px] text-muted-foreground">A one-time license with its own product name, domain and provisioning status.</span>
-            </button>
-          </div>
-        </Dialog>
-      )}
+      <CreateTierChooser open={choosing} onClose={() => setChoosing(false)} companyName={company.name}
+        onCustom={() => { setChoosing(false); setCustomizing(true) }}
+        onEnterprise={() => { setChoosing(false); setEnterprise(true) }} />
       {enterprise && (
-        <EnterpriseLicenseDialog open company={company} onClose={() => setEnterprise(false)}
+        <EnterpriseLicenseDialog open company={company} hasPlan={Boolean(plan)} onClose={() => setEnterprise(false)}
           onCreated={(name) => setNotice(`${name} is assigned now. The Company Admin is emailed.`)} />
       )}
       {customizing && (

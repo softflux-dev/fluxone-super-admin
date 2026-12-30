@@ -9,6 +9,7 @@ import { RowActions } from '@/components/shared/RowActions'
 import { filterControl, filterLabel } from '@/components/shared/DateRangeFields'
 import { SearchStatusFilters } from '@/components/shared/SearchStatusFilters'
 import { TierDialog } from '@/components/subscriptions/TierDialog'
+import { EditLicenseDialog } from '@/components/subscriptions/EditLicenseDialog'
 import { useStore } from '@/store'
 import { useCompanies } from '@/lib/useCompanies'
 import { useBilling, billing, companiesOnTier, refreshBilling } from '@/lib/billingStore'
@@ -346,7 +347,12 @@ export default function SubscriptionsPage() {
           <Button variant="danger" onClick={confirmDelete}>Delete</Button>
         </>} />
 
-      {editor && (
+      {editor && editor.tier?.type === 'Enterprise License' && (
+        // Flow 8.6: an enterprise licence is edited here, with its milestones and documents, not as a standard tier.
+        <EditLicenseDialog tierId={editor.tier.id} onClose={() => setEditor(null)}
+          onSaved={() => toast('success', `${editor.tier.name} saved. Issued invoices are unchanged.`)} />
+      )}
+      {editor && editor.tier?.type !== 'Enterprise License' && (
         <TierDialog key={editor.tier?.id ?? 'new'} open onClose={() => setEditor(null)} custom={editor.tier?.kind === 'custom'}
           tier={editor.tier} tiers={tiers} companyCount={editor.tier ? companiesOn(editor.tier.id).length : 0}
           defaultTier={tiers.find((t) => t.id === defaultId)} onSave={saveTier} />

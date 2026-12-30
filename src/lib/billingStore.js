@@ -3,7 +3,7 @@
 // Actions return null on success or an error message, so screens can toast the result.
 import { useEffect, useSyncExternalStore } from 'react'
 import { api, download } from '@/lib/api'
-import { LIMIT_FIELDS } from '@/lib/subscriptions'
+import { LIMIT_FIELDS, withDerivedRoleLimits } from '@/lib/subscriptions'
 
 const CYCLE_LABEL = { monthly: 'Monthly', quarterly: 'Quarterly', yearly: 'Yearly', one_time: 'One-time license' }
 const CYCLE_KEY = { Monthly: 'monthly', Quarterly: 'quarterly', Yearly: 'yearly', 'One-time license': 'one_time' }
@@ -211,12 +211,12 @@ export const tierNameFor = (s, id) => tierOf(s, id)?.name ?? '—'
 
 // The screens' limit form: null = not included, {unlimited} or {value}. Backend wants every key, with 0 for not included.
 function toApiLimits(limits = {}) {
-  return Object.fromEntries(LIMIT_FIELDS.map((f) => {
+  return withDerivedRoleLimits(Object.fromEntries(LIMIT_FIELDS.filter((f) => !f.derived).map((f) => {
     const l = limits[f.key]
     if (l?.unlimited) return [f.key, { unlimited: true }]
     if (l && l.value !== undefined) return [f.key, { value: Number(l.value) }]
     return [f.key, f.key === 'maxTotalEmployees' ? { unlimited: true } : { value: 0 }]
-  }))
+  })))
 }
 
 async function run(fn) {
@@ -312,6 +312,10 @@ export const billing = {
       milestones: d.milestones,
       deliveryType: d.deliveryType || null,
       contractPdf: d.contractPdf,
+      ndaPdf: d.ndaPdf,
+      limits: d.limits,
+      effectiveFrom: d.effectiveFrom || 'immediate',
+      startsAt: d.startsAt || null,
       productName: d.productName,
       domain: d.domain,
       brandColour: d.brandColour,
@@ -320,12 +324,12 @@ export const billing = {
     }))
   },
 
-  // Marks an invoice paid. The first milestone of a licence also needs the signed copy ({ name, data } base64).
+  // Marks an invoice paid. The first milestone of a licence also needs the signed contract and the signed NDA ({ name, data } base64).
   // Returns the licence progress for a milestone invoice, including whether the next send date is needed.
   async markPaid(displayId, p) {
     try {
       const result = await api.post(`/super-admin/billing/invoices/${invoiceUid(displayId)}/paid`, {
-        paidDate: p.paidDate, method: p.method, reference: p.reference, signedCopy: p.signedCopy || undefined,
+        paidDate: p.paidDate, method: p.method, reference: p.reference, signedContract: p.signedContract || undefined, signedNda: p.signedNda || undefined,
       })
       await refreshBilling()
       return { error: null, license: result?.license ?? null }
@@ -337,12 +341,16 @@ export const billing = {
   // Sets the send date of the next milestone, with optional prices for the unissued milestones (the last one is the remainder).
   scheduleMilestone(milestoneId, p) {
     return run(() => api.post(`/super-admin/billing/milestones/${milestoneId}/schedule`, {
-      sendOn: p.sendOn, amounts: p.amounts || [],
+      sendOn: p.sendOn, amounts: p.amounts || [], note: p.note,
     }))
   },
 
   licenses() {
     return api.get('/super-admin/billing/licenses')
+  },
+  // Flow 8.6: edit a live licence. Pass only the fields that change; a fee change rebalances the unissued milestones.
+  updateLicense(tierId, p) {
+    return run(() => api.patch(`/super-admin/billing/licenses/${tierId}`, p))
   },
 
   downloadLicenseFile(tierId, kind, filename) {
