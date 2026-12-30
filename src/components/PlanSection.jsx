@@ -293,7 +293,7 @@ export function SubscriptionTab({ company, chooseOnOpen = false, onChooseOpened 
         </Dialog>
       )}
       {enterprise && (
-        <EnterpriseLicenseDialog open company={company} onClose={() => setEnterprise(false)}
+        <EnterpriseLicenseDialog open company={company} hasPlan={Boolean(plan)} onClose={() => setEnterprise(false)}
           onCreated={(name) => setNotice(`${name} is assigned now. The Company Admin is emailed.`)} />
       )}
       {customizing && (

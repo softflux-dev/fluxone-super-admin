@@ -5,8 +5,16 @@ import { TextField, TextAreaField, SelectField, FieldShell } from '@/components/
 import { Plus, Trash2 } from 'lucide-react'
 import { billing } from '@/lib/billingStore'
 import { api } from '@/lib/api'
-import { checkPdf, readPdf, PdfField, toPaisa } from '@/components/subscriptions/LicenseFields'
-import { formatMoney } from '@/lib/subscriptions'
+import { checkPdf, readPdf, PdfField, toPaisa, systemTimeZone, timeZones, zonedToIso } from '@/components/subscriptions/LicenseFields'
+import { LIMIT_FIELDS, formatMoney } from '@/lib/subscriptions'
+
+const EFFECTIVE = [
+  ['next_cycle', 'Next billing cycle'],
+  ['immediate', 'Immediate effect'],
+  ['chosen', 'Choose start date and time'],
+]
+const defaultLimits = () => Object.fromEntries(LIMIT_FIELDS.map((f) => [f.key, { unlimited: true, value: '' }]))
+const nowLocal = () => new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 16)
 
 const LOGO_MAX_BYTES = 10 * 1024 * 1024
 const LOGO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
@@ -19,11 +27,17 @@ const row = (name = '', amount = '') => ({ key: nextKey++, name, amount, note: '
 // Enterprise White-Label License (Flow 8.1). The milestones must add up exactly to the fee: Save stays off until
 // Remaining is 0. The licence issue date is the end date by which the full amount must be cleared. The contract PDF is
 // required and is sent with the first milestone invoice.
-export function EnterpriseLicenseDialog({ open, onClose, company, onCreated }) {
+export function EnterpriseLicenseDialog({ open, onClose, company, onCreated, hasPlan = false }) {
   const [f, setF] = useState({
     licenseName: `${company.name} Enterprise License`, fee: '', licenseIssueDate: '',
     productName: '', domain: '', brandColour: '#2563eb', environmentNotes: '', deliveryType: '',
   })
+  // Existing companies choose when the licence takes effect (Flow 8.2). A company with no plan starts at once.
+  const [effectiveFrom, setEffectiveFrom] = useState(hasPlan ? 'next_cycle' : 'immediate')
+  const [startLocal, setStartLocal] = useState(nowLocal())
+  const [timeZone, setTimeZone] = useState(systemTimeZone())
+  const [limits, setLimits] = useState(defaultLimits)
+  const setLimit = (key, patch) => setLimits((x) => ({ ...x, [key]: { ...x[key], ...patch } }))
   const [rows, setRows] = useState([row('Licence fee', '')])
   const [contract, setContract] = useState(null)
   const [errors, setErrors] = useState({})
@@ -58,6 +72,14 @@ export function EnterpriseLicenseDialog({ open, onClose, company, onCreated }) {
     if (logo && logo.size > LOGO_MAX_BYTES) n.logo = 'The logo must be 10 MB or smaller.'
     const pdfError = checkPdf(contract, 'contract')
     if (pdfError) n.contract = pdfError
+    const badLimit = LIMIT_FIELDS.find((x) => !limits[x.key].unlimited && !(Number(limits[x.key].value) >= 0 && Number.isInteger(Number(limits[x.key].value)) && limits[x.key].value !== ''))
+    if (badLimit) n.limits = `${badLimit.label} must be a whole number from 0, or Unlimited.`
+    let startsAt = null
+    if (hasPlan && effectiveFrom === 'chosen') {
+      startsAt = zonedToIso(startLocal, timeZone)
+      if (new Date(startsAt).getTime() <= Date.now()) n.startsAt = 'The start date and time must be in the future.'
+      else if (f.licenseIssueDate && f.licenseIssueDate <= startsAt.slice(0, 10)) n.licenseIssueDate = 'The licence issue date must be after the start date.'
+    }
     setErrors(n)
     if (Object.keys(n).length) return
 
@@ -90,6 +112,9 @@ export function EnterpriseLicenseDialog({ open, onClose, company, onCreated }) {
       milestones: rows.map((r) => ({ name: r.name.trim(), amount: Number(r.amount), note: r.note.trim() })),
       deliveryType: f.deliveryType || null,
       contractPdf,
+      limits: Object.fromEntries(LIMIT_FIELDS.map((x) => [x.key, limits[x.key].unlimited ? { unlimited: true } : { value: Number(limits[x.key].value) }])),
+      effectiveFrom: hasPlan ? effectiveFrom : 'immediate',
+      startsAt,
       productName: f.productName.trim(),
       domain: f.domain.trim(),
       brandColour: f.brandColour,
@@ -143,6 +168,52 @@ export function EnterpriseLicenseDialog({ open, onClose, company, onCreated }) {
           </dl>
           {errors.milestones ? <p className="text-sm text-red-600">{errors.milestones}</p> : null}
         </fieldset>
+
+        <fieldset className="space-y-3 rounded-xl border border-border p-4">
+          <legend className="px-1 text-sm font-semibold">Limits</legend>
+          <p className="text-xs text-muted-foreground">All start as Unlimited. Set a number to limit that item. Enforced once the licence is live.</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {LIMIT_FIELDS.map((x) => (
+              <div key={x.key} className="flex flex-wrap items-end gap-2">
+                <TextField label={x.label} type="number" min="0" step="1" disabled={limits[x.key].unlimited}
+                  value={limits[x.key].value} onChange={(e) => setLimit(x.key, { value: e.target.value })} className="min-w-[8rem] flex-1" />
+                <label className="flex h-10 items-center gap-2 text-sm">
+                  <input type="checkbox" className="size-4 accent-primary" checked={limits[x.key].unlimited}
+                    onChange={(e) => setLimit(x.key, { unlimited: e.target.checked })} />
+                  Unlimited
+                </label>
+              </div>
+            ))}
+          </div>
+          {errors.limits ? <p className="text-sm text-red-600">{errors.limits}</p> : null}
+        </fieldset>
+
+        {hasPlan ? (
+          <fieldset className="space-y-3 rounded-xl border border-border p-4">
+            <legend className="px-1 text-sm font-semibold">Effective from</legend>
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Effective from">
+              {EFFECTIVE.map(([v, label]) => (
+                <label key={v} className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm has-[:checked]:border-primary">
+                  <input type="radio" name="effective" value={v} checked={effectiveFrom === v} onChange={() => setEffectiveFrom(v)} className="accent-primary" />
+                  {label}
+                </label>
+              ))}
+            </div>
+            {effectiveFrom === 'chosen' ? (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <TextField label="Start date and time" type="datetime-local" required value={startLocal} onChange={(e) => { setStartLocal(e.target.value); setErrors((x) => ({ ...x, startsAt: undefined })) }} error={errors.startsAt} />
+                <SelectField label="Time zone" value={timeZone} onChange={(e) => setTimeZone(e.target.value)}>
+                  {timeZones().map((z) => <option key={z} value={z}>{z}</option>)}
+                </SelectField>
+              </div>
+            ) : null}
+            <p className="text-xs text-muted-foreground">
+              {effectiveFrom === 'next_cycle' && 'The licence starts at the company\u2019s next billing date. Until then, the current plan stays in force.'}
+              {effectiveFrom === 'immediate' && 'The licence starts now and the current plan ends. Nothing already paid is refunded.'}
+              {effectiveFrom === 'chosen' && 'The current plan stays in force until the chosen moment. Nothing already paid is refunded.'}
+            </p>
+          </fieldset>
+        ) : null}
 
         <SelectField label="Delivery type (optional)" value={f.deliveryType} onChange={set('deliveryType')}>
           {DELIVERY.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
