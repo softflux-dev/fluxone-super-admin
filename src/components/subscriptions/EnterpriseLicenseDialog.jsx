@@ -276,7 +276,7 @@ export function EnterpriseLicenseDialog({ open, onClose, company, onCreated, has
           </Button>
           <dl className="grid grid-cols-2 gap-3 border-t border-border pt-3 text-sm sm:max-w-xs">
             <div><dt className="text-xs text-muted-foreground">Allocated</dt><dd className="tnum font-semibold">{formatMoney(allocated / 100)}</dd></div>
-            <div><dt className="text-xs text-muted-foreground">Remaining</dt><dd className={`tnum font-semibold ${remaining === 0 ? '' : 'text-red-600'}`}>{formatMoney(remaining / 100)}</dd></div>
+            <div><dt className="text-xs text-muted-foreground">Remaining</dt><dd className={`tnum font-semibold ${remaining === 0 ? '' : 'text-red-600'}`}>{formatMoney(Math.max(0, remaining) / 100)}</dd></div>
           </dl>
           {(milestoneHint || errors.milestones) ? <p className="text-sm text-red-600" role="alert">{milestoneHint || errors.milestones}</p> : null}
         </fieldset>
