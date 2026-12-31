@@ -3,10 +3,11 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { SubscriptionTab } from '@/components/PlanSection'
 import { motion } from 'motion/react'
-import { ArrowLeft, Ban, Briefcase, Building2, CircleCheck, CircleX, Clock, Coins, History, Info, KeyRound, Layers, Mail, MapPin, Pencil, Phone, Plus, RefreshCw, Save, Send, ShieldCheck, TriangleAlert, Undo2, UserRound } from 'lucide-react'
+import { ArrowLeft, Ban, Briefcase, Building2, CircleCheck, CircleX, Clock, Coins, FileText, History, Info, KeyRound, Layers, Mail, MapPin, Pencil, Phone, Plus, RefreshCw, Save, Send, ShieldCheck, TriangleAlert, Undo2, UserRound } from 'lucide-react'
 import { useStore } from '@/store'
 import { api, publicAssetUrl, useFetch } from '@/lib/api'
 import { Button } from '@/components/ui/Button'
+import { RequirementsTab } from '@/components/requirements/RequirementsTab'
 import { Avatar, EmptyState, SkeletonRows, StatusBadge, Tabs, panelProps } from '@/components/ui/misc'
 import { parsePhone } from '@/components/ui/fields'
 import { BlockDialog, ErrorNote, ResendLinkDialog, toPayload } from '@/components/CompanyDialogs'
@@ -207,7 +208,7 @@ export default function AccountDetail() {
         <p role="status" className="flex items-start gap-3 rounded-xl bg-muted p-4 text-sm"><Ban className="mt-0.5 size-4 shrink-0" aria-hidden /><span><b>Blocked.</b> {company.blockedReason}</span></p>
       )}
 
-      <Tabs id="detail" value={tab} onChange={setTab} tabs={[{ key: 'overview', label: 'Overview', icon: Building2 }, { key: 'subscription', label: 'Subscription', icon: Layers }, { key: 'history', label: 'History', icon: History }]} className="mb-4" />
+      <Tabs id="detail" value={tab} onChange={setTab} tabs={[{ key: 'overview', label: 'Overview', icon: Building2 }, { key: 'subscription', label: 'Subscription', icon: Layers }, { key: 'requirements', label: 'Requirements', icon: FileText }, { key: 'history', label: 'History', icon: History }]} className="mb-4" />
 
       <div {...panelProps('detail', tab)}>
         {tab === 'overview' && (editing && v ? (
@@ -258,6 +259,7 @@ export default function AccountDetail() {
           </div>
         ))}
         {tab === 'subscription' && <SubscriptionTab company={company} chooseOnOpen={chooseCustom} onChooseOpened={() => setChooseCustom(false)} />}
+        {tab === 'requirements' && <section className="surface p-5 sm:p-6"><RequirementsTab companyId={id} /></section>}
         {tab === 'history' && <section className="surface p-5 sm:p-6" aria-label="Company history"><Timeline id={id} /></section>}
       </div>
 

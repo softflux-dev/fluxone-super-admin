@@ -7,6 +7,8 @@ import { billing } from '@/lib/billingStore'
 import { api } from '@/lib/api'
 import { checkPdf, readPdf, PdfField, toPaisa, systemTimeZone, timeZones, zonedToIso } from '@/components/subscriptions/LicenseFields'
 import { LIMIT_FIELDS, FORM_LIMIT_FIELDS, BRANCH_ROLE_NOTE, withDerivedRoleLimits, formatMoney } from '@/lib/subscriptions'
+import { RequirementFields, emptyRequirement } from '@/components/requirements/RequirementFields'
+import { encodeFiles, notesHaveContent } from '@/lib/requirements'
 
 const EFFECTIVE = [
   ['next_cycle', 'Next billing cycle'],
@@ -46,6 +48,9 @@ export function EnterpriseLicenseDialog({ open, onClose, company, onCreated, has
   const [nda, setNda] = useState(null)
   const [errors, setErrors] = useState({})
   const [logo, setLogo] = useState(null)
+  // Requirement notes: only with Add Company (draft). Saved with the company.
+  const [req, setReq] = useState(emptyRequirement)
+  const [reqError, setReqError] = useState('')
   const [reviewing, setReviewing] = useState(false)
   const [saving, setSaving] = useState(false)
   const set = (k) => (e) => {
@@ -58,6 +63,8 @@ export function EnterpriseLicenseDialog({ open, onClose, company, onCreated, has
 
   const allocated = rows.reduce((sum, r) => sum + toPaisa(r.amount), 0)
   const remaining = toPaisa(f.fee) - allocated
+  // Live message under the totals: how far the milestones are from the fee.
+  const milestoneHint = remaining < 0 ? `The milestones are ${formatMoney(-remaining / 100)} more than the fee. Reduce them.` : remaining > 0 ? `${formatMoney(remaining / 100)} still to allocate.` : null
   const milestonesReady = rows.length > 0 && rows.every((r) => r.name.trim() && Number(r.amount) > 0) && Number(f.fee) > 0 && remaining === 0
 
   const updateRow = (key, patch) => setRows((list) => list.map((r) => (r.key === key ? { ...r, ...patch } : r)))
@@ -70,7 +77,7 @@ export function EnterpriseLicenseDialog({ open, onClose, company, onCreated, has
     if (!(Number(f.fee) > 0)) n.fee = 'Enter a fee greater than 0.'
     if (!f.licenseIssueDate) n.licenseIssueDate = 'Choose the licence issue date.'
     else if (f.licenseIssueDate <= new Date().toISOString().slice(0, 10)) n.licenseIssueDate = 'The licence issue date must be after today.'
-    if (!milestonesReady) n.milestones = remaining !== 0 ? `Remaining is ${formatMoney(remaining / 100)}. Allocate the full fee before saving.` : 'Name each milestone and give it an amount above 0.'
+    if (!milestonesReady) n.milestones = milestoneHint || 'Name each milestone and give it an amount above 0.'
     if (!f.productName.trim()) n.productName = 'Enter the white-label product name.'
     if (f.domain.trim() && !/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(f.domain.trim())) n.domain = 'Enter a domain such as pos.example.com.'
     if (logo && !LOGO_TYPES.includes(logo.type)) n.logo = 'Use a JPG, PNG or WebP image.'
@@ -133,8 +140,17 @@ export function EnterpriseLicenseDialog({ open, onClose, company, onCreated, has
     const payload = licencePayload(contractPdf, ndaPdf)
     if (draft) {
       // Add Company saves it with the company. The logo goes up after that, as the licence record needs the company.
+      let requirement = null
+      if (notesHaveContent(req.notes) || req.files.length) {
+        try {
+          requirement = { type: req.type, title: req.title.trim(), notes: notesHaveContent(req.notes) ? req.notes : '', files: await encodeFiles(req.files) }
+        } catch (err) {
+          setSaving(false)
+          return setReqError(err.message)
+        }
+      }
       setSaving(false)
-      onDraft?.({ ...payload, logo, licenseName: payload.licenseName })
+      onDraft?.({ ...payload, logo, licenseName: payload.licenseName, requirement })
       onClose()
       return
     }
@@ -243,12 +259,12 @@ export function EnterpriseLicenseDialog({ open, onClose, company, onCreated, has
           <p className="text-xs text-muted-foreground">Split the fee into as many milestones as needed. Each one is invoiced on its own.</p>
           <div className="space-y-2">
             {rows.map((r, i) => (
-              <div key={r.key} className="grid gap-2 sm:grid-cols-[1fr_9rem_1fr_auto]">
+              <div key={r.key} className="grid gap-2 sm:grid-cols-[1fr_9rem_1fr_auto] sm:items-start">
                 <TextField label={`Milestone ${i + 1} name`} value={r.name} onChange={(e) => updateRow(r.key, { name: e.target.value })} placeholder="Advance" />
                 <TextField label="Amount (PKR)" type="number" min="0.01" step="0.01" value={r.amount} onChange={(e) => updateRow(r.key, { amount: e.target.value })} />
                 <TextField label={`Milestone ${i + 1} note (optional)`} value={r.note} onChange={(e) => updateRow(r.key, { note: e.target.value })} hint="Kept for the Super Admin." />
-                <div className="flex items-end">
-                  <Button variant="secondary" size="sm" onClick={() => removeRow(r.key)} disabled={rows.length === 1} aria-label={`Remove milestone ${i + 1}`}>
+                <div className="flex sm:pt-[1.625rem]">
+                  <Button variant="secondary" size="sm" className="h-10 px-3" onClick={() => removeRow(r.key)} disabled={rows.length === 1} aria-label={`Remove milestone ${i + 1}`}>
                     <Trash2 className="size-4" aria-hidden="true" />
                   </Button>
                 </div>
@@ -262,7 +278,7 @@ export function EnterpriseLicenseDialog({ open, onClose, company, onCreated, has
             <div><dt className="text-xs text-muted-foreground">Allocated</dt><dd className="tnum font-semibold">{formatMoney(allocated / 100)}</dd></div>
             <div><dt className="text-xs text-muted-foreground">Remaining</dt><dd className={`tnum font-semibold ${remaining === 0 ? '' : 'text-red-600'}`}>{formatMoney(remaining / 100)}</dd></div>
           </dl>
-          {errors.milestones ? <p className="text-sm text-red-600">{errors.milestones}</p> : null}
+          {(milestoneHint || errors.milestones) ? <p className="text-sm text-red-600" role="alert">{milestoneHint || errors.milestones}</p> : null}
         </fieldset>
 
         <fieldset className="space-y-3 rounded-xl border border-border p-4">
@@ -315,6 +331,14 @@ export function EnterpriseLicenseDialog({ open, onClose, company, onCreated, has
         <SelectField label="Delivery type (optional)" value={f.deliveryType} onChange={set('deliveryType')}>
           {DELIVERY.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
         </SelectField>
+
+        {draft ? (
+          <fieldset className="space-y-3 rounded-xl border border-border p-4">
+            <legend className="px-1 text-sm font-semibold">Requirement notes (optional)</legend>
+            <p className="text-xs text-muted-foreground">Internal. Only Super Admins see these. They are saved with the company.</p>
+            <RequirementFields value={req} onChange={(v) => { setReq(v); setReqError('') }} error={reqError || undefined} />
+          </fieldset>
+        ) : null}
 
         <div className="space-y-2">
           <PdfField id="enterprise-contract" label="Contract (PDF)" required file={contract}
