@@ -108,7 +108,7 @@ export function TierDialog({ open, onClose, tier, tiers, companyCount = 0, defau
       description={description || 'Set the price and the limits. A limit can be Unlimited, a whole number (zero allowed), or left out of the tier.'}
       footer={<>
         <Button variant="secondary" onClick={onClose} disabled={saving}>Cancel</Button>
-        <Button type="submit" form="tier-form" loading={saving}>{editing ? 'Save changes' : custom ? 'Create and assign' : 'Create tier'}</Button>
+        <Button type="submit" form="tier-form" loading={saving}>{editing ? 'Save changes' : custom ? (form.assignNow ? 'Create and assign' : 'Create') : 'Create tier'}</Button>
       </>}>
       <form id="tier-form" onSubmit={submit} noValidate className="space-y-6">
         {editing && companyCount > 0 && (
