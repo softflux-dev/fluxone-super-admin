@@ -15,7 +15,13 @@ import {
 } from '@/lib/subscriptions'
 import { cn, fmtDate } from '@/lib/utils'
 
-const day = (iso) => fmtDate(`${iso}T12:00:00`)
+// Date text for a YYYY-MM-DD value. Empty or invalid input shows a dash instead of throwing while the page renders.
+const day = (iso) => (iso && !Number.isNaN(new Date(`${iso}T12:00:00`).getTime()) ? fmtDate(`${iso}T12:00:00`) : '—')
+// "2026-12-30T10:00" (a datetime-local value) to ISO text, or null when it is not a real date and time.
+const toIsoOrNull = (value) => {
+  const d = new Date(value)
+  return value && !Number.isNaN(d.getTime()) ? d.toISOString() : null
+}
 const priceText = (p) => (p.price === 0 ? 'Free' : `${formatMoney(p.price, p.currency)} / ${p.billingCycle}`)
 
 // Plan type badge (text, so it never depends on colour).
@@ -86,7 +92,10 @@ function ChangePlanDialog({ company, state, onClose }) {
     e.preventDefault()
     if (!next) return setError('Choose the new plan.')
     if (chosenProblem) return setError(chosenProblem)
-    const payload = !paid || option === 'next' ? {} : option === 'now' ? { immediate: true } : { startsAt: new Date(when).toISOString() }
+    // A chosen time must parse to a real date before it is sent. An invalid value used to throw a RangeError here.
+    const startsAt = option === 'chosen' ? toIsoOrNull(when) : null
+    if (option === 'chosen' && !startsAt) return setError('Choose a valid date and time.')
+    const payload = !paid || option === 'next' ? {} : option === 'now' ? { immediate: true } : { startsAt }
     setSaving(true)
     const err = await billing.assignPlan(company.id, next.id, payload)
     setSaving(false)
@@ -135,7 +144,7 @@ function ChangePlanDialog({ company, state, onClose }) {
           <div className="space-y-4">
             <dl className="grid gap-3 rounded-xl border border-border p-4 text-sm sm:grid-cols-2">
               <div><dt className="text-xs text-muted-foreground">Price</dt><dd className="font-semibold">{next.price === 0 ? 'Free' : `${money(next.price)} / ${next.billingCycle}`}</dd></div>
-              <div><dt className="text-xs text-muted-foreground">Takes effect</dt><dd className="font-semibold">{option === 'chosen' && when ? fmtDate(when) : day(effective)}</dd></div>
+              <div><dt className="text-xs text-muted-foreground">Takes effect</dt><dd className="font-semibold">{option === 'chosen' ? (toIsoOrNull(when) ? fmtDate(when) : 'Choose a date and time') : day(effective)}</dd></div>
               {adjustmentText && <div className="sm:col-span-2"><dt className="text-xs text-muted-foreground">Price adjustment</dt><dd className="font-semibold">{adjustmentText}</dd></div>}
             </dl>
             <ul className="grid gap-1.5 text-sm sm:grid-cols-2">
@@ -185,6 +194,7 @@ export function SubscriptionTab({ company, chooseOnOpen = false, onChooseOpened 
   const [customizing, setCustomizing] = useState(false)
   const [enterprise, setEnterprise] = useState(false)
   const [notice, setNotice] = useState('')
+  const [cancelling, setCancelling] = useState(false)
   const { toast } = useStore()
 
   return (
@@ -227,10 +237,15 @@ export function SubscriptionTab({ company, chooseOnOpen = false, onChooseOpened 
             {pendingTier && (
               <p role="status" className="mt-4 rounded-xl bg-muted p-3 text-sm">
                 Scheduled: {pendingTier.name} from {day(plan.pending.effectiveOn)}.{' '}
-                <Button variant="secondary" size="sm" onClick={async () => {
+                <Button variant="secondary" size="sm" loading={cancelling} onClick={async () => {
+                  setCancelling(true)
                   const err = await billing.cancelScheduledChange(company.id)
-                  setNotice(err || 'Scheduled change cancelled. The current plan continues.')
-                }}>Cancel scheduled change</Button>
+                  setCancelling(false)
+                  if (err) return toast('error', err)
+                  const message = 'Scheduled change cancelled. The current plan continues.'
+                  setNotice(message)
+                  toast('success', message)
+                }}>{cancelling ? 'Cancelling…' : 'Cancel scheduled change'}</Button>
               </p>
             )}
           </>
@@ -307,6 +322,10 @@ export function SubscriptionTab({ company, chooseOnOpen = false, onChooseOpened 
 export default SubscriptionTab
 
 // Plan cell for a company row, read from the shared store.
+// Until billing has loaded, show a placeholder: "Not assigned" would be wrong while the data is still on its way.
 export function CompanyPlanChip({ companyId }) {
-  return <PlanChip plan={planFor(useBilling(), companyId)} />
+  const state = useBilling()
+  if (!state.loaded && !state.error) return <Skeleton className="h-4 w-24" />
+  if (state.error && !state.loaded) return <span className="text-xs text-muted-foreground">Could not load</span>
+  return <PlanChip plan={planFor(state, companyId)} />
 }

@@ -45,6 +45,19 @@ function mapTier(t) {
   }
 }
 
+// Readable names for the billing email templates shown in the invoice's email log.
+const EMAIL_LABEL = {
+  issued: 'Invoice issued', upcoming: 'Upcoming invoice', due_today: 'Due today', overdue: 'Overdue',
+  paid: 'Payment received', cancelled: 'Invoice cancelled', plan_changed: 'Plan changed', tier_changed: 'Plan updated',
+  over_limit_started: 'Over limit: 48 hours to fix', over_limit_reminder: 'Over limit reminder', free_plan: 'Free plan', usage_warning: 'Usage warning',
+}
+
+// One invoice with its emails and history. The list does not include them, so the detail view loads this on open.
+export async function fetchInvoiceDetail(uid) {
+  const raw = await api.get(`/super-admin/billing/invoices/${uid}`)
+  return mapInvoice(raw)
+}
+
 function mapInvoice(i) {
   return {
     id: i.displayId,
@@ -61,12 +74,24 @@ function mapInvoice(i) {
     currency: i.currency || 'PKR',
     status: INVOICE_STATUS[i.status] || i.status,
     lines: (Array.isArray(i.items) ? i.items : []).map((x) => ({ description: x.description, amount: money(x.amount) })),
-    notifications: [],
+    // Emails come from the invoice detail endpoint. The list endpoint does not send them, so this is empty until the detail loads.
+    notifications: (Array.isArray(i.emails) ? i.emails : []).map((e) => ({
+      template: EMAIL_LABEL[e.template] || e.template,
+      status: e.status,
+      sentTo: e.recipient || '—',
+      sentAt: e.sentAt ? String(e.sentAt).replace('T', ' ').slice(0, 16) : '—',
+      error: e.error || null,
+    })),
     cancelReason: i.reason || null,
     paidAt: i.paidAt ? String(i.paidAt).slice(0, 10) : null,
     paymentMethod: i.paymentMethod || null,
     paymentReference: i.paymentReference || null,
-    history: [],
+    history: (Array.isArray(i.history) ? i.history : []).map((h) => ({
+      at: h.createdAt ? String(h.createdAt).replace('T', ' ').slice(0, 16) : '—',
+      by: h.actor || '—',
+      from: h.oldValue?.status || h.action,
+      to: h.newValue?.status || h.action,
+    })),
   }
 }
 
@@ -94,6 +119,7 @@ function mapAudit(a) {
     at: String(a.createdAt || '').slice(0, 16).replace('T', ' '),
     by: a.actor,
     action: a.action,
+    targetType: a.targetType,
     target: a.targetLabel || a.targetId || '—',
     oldValue: summary(a.oldValue),
     newValue: summary(a.newValue),

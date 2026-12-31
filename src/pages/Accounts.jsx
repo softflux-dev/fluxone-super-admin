@@ -5,7 +5,7 @@ import { DataCard, ResponsiveDataShell } from '@/components/shared/ResponsiveDat
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { motion } from 'motion/react'
-import { Building2, FilterX, Mail, MapPin, Phone, Plus, RefreshCw, SearchX, TriangleAlert } from 'lucide-react'
+import { Building2, FilterX, Mail, MapPin, Phone, Plus, RefreshCw, SearchX, SlidersHorizontal, TriangleAlert } from 'lucide-react'
 import { useDebounced, useFetch } from '@/lib/api'
 import { Button } from '@/components/ui/Button'
 import { RowActions } from '@/components/shared/RowActions'
@@ -63,7 +63,12 @@ export default function Accounts() {
   const actions = (c) => ({
     subject: c.name,
     onView: () => open(c),
-    extra: [{ label: 'Create custom tier', onSelect: () => navigate(`/accounts/${c.id}?custom=1`) }],
+    extra: [{
+      label: 'Create custom tier',
+      icon: SlidersHorizontal,
+      tone: 'primary',
+      onClick: () => navigate(`/accounts/${c.id}?custom=1`),
+    }],
     onEdit: () => navigate(`${companyPath(c)}?edit=1`),
     onResend: c.passwordSet ? undefined : () => setResendTarget(c),
     onBlock: c.status === 'active' ? () => setBlockTarget(c) : undefined,
