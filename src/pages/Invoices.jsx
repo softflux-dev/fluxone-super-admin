@@ -85,7 +85,7 @@ export default function InvoicesPage() {
 
   return (
     <>
-      <PageHeader title="Billing invoices" description="Every billing invoice for every company. Payments are recorded here after the client pays outside the system."
+      <PageHeader className="mb-6" title="Billing invoices" description="Every billing invoice for every company. Payments are recorded here after the client pays outside the system."
         actions={<>
           <Button variant="secondary" onClick={() => setDialog({ kind: 'settings' })}><Settings className="size-4" aria-hidden />Billing settings</Button>
           <Button onClick={() => setDialog({ kind: 'manual' })}><FilePlus2 className="size-4" aria-hidden />Create invoice</Button>
@@ -141,7 +141,6 @@ export default function InvoicesPage() {
         </label>
       </SearchStatusFilters>
 
-      <LicensesPanel />
       <TableCard title="List of billing invoices" description="Newest first. Mark as paid, remind or cancel from the row menu." busy={loaded && loading}>
         <div className="relative overflow-x-auto overscroll-x-contain">
           <table className="w-full min-w-[980px] text-sm">
@@ -183,6 +182,10 @@ export default function InvoicesPage() {
           : <EmptyState icon={Receipt} title="No invoices yet" body="Invoices appear here when a paid plan starts." />)}
         <Pagination page={page} perPage={perPage} total={rows.length} onPage={setPage} onPerPage={(n) => { setPerPage(n); setPage(1) }} />
       </TableCard>
+      {/* The separately loaded licence panel sits below the invoice table to keep its position stable. */}
+      <div className="mt-4 empty:hidden">
+        <LicensesPanel />
+      </div>
       </>}
 
       {dialog?.kind === 'view' && <InvoiceDetailDialog invoice={dialog.invoice} loading={dialog.loading} companyName={companyName(dialog.invoice.companyId)} onClose={() => setDialog(null)} onDownload={async () => { try { await download(`/super-admin/billing/invoices/${dialog.invoice.uid}/pdf`, `${dialog.invoice.id}.pdf`) } catch (e) { toast('error', e.message) } }} />}

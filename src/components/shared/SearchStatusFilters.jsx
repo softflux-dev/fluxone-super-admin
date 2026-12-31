@@ -1,5 +1,5 @@
 import { cn } from '@/lib/utils'
-import { Children, useId } from 'react'
+import { useId } from 'react'
 import { FilterX } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { SearchInput } from '@/components/ui/SearchInput'
@@ -13,21 +13,10 @@ export function SearchStatusFilters({
   searchLabel, q, onSearchChange, status, options, onStatusChange, range, onDateChange, onClear, children,
 }) {
   const searchId = useId()
-  // Wide grid on xl screens: one column per field, the date range as one wider column.
-  const extraCount = Children.toArray(children).length
-  const template = [
-    'minmax(12rem,1.6fr)',
-    options && 'minmax(9rem,0.8fr)',
-    ...Array(extraCount).fill('minmax(9rem,0.9fr)'),
-    range && 'minmax(15rem,1.3fr)',
-    onClear && 'auto',
-  ].filter(Boolean).join(' ')
-
   return (
     <SurfaceCard className="mb-4 p-3 sm:p-4">
-      <div style={{ '--filter-columns': template }}
-        className="grid items-end gap-3 sm:grid-cols-2 xl:[grid-template-columns:var(--filter-columns)]">
-        <div className={cn(filterLabel, 'sm:col-span-2 xl:col-span-1')}>
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:[&>label]:flex-[1_1_9rem]">
+        <div className={cn(filterLabel, 'sm:flex-[1.6_1_12rem]')}>
           <label htmlFor={searchId}>Search</label>
           <SearchInput id={searchId} label={searchLabel} value={q} onChange={onSearchChange} placeholder={searchLabel} />
         </div>
@@ -40,9 +29,9 @@ export function SearchStatusFilters({
           </label>
         )}
         {children}
-        {range && <div className={cn('min-w-0 sm:col-span-2 xl:col-span-1')}><DateRangeFields {...range} onChange={onDateChange} /></div>}
+        {range && <div className="min-w-0 sm:flex-[1.3_1_16rem]"><DateRangeFields {...range} onChange={onDateChange} /></div>}
         {onClear && (
-          <Button variant="secondary" size="md" className="w-full xl:w-auto" onClick={onClear}>
+          <Button variant="secondary" size="md" className="w-full shrink-0 sm:w-auto" onClick={onClear}>
             <FilterX className="size-4" aria-hidden />Clear filters
           </Button>
         )}
