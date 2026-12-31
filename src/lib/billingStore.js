@@ -119,6 +119,7 @@ function mapAudit(a) {
     at: String(a.createdAt || '').slice(0, 16).replace('T', ' '),
     by: a.actor,
     action: a.action,
+    targetType: a.targetType,
     target: a.targetLabel || a.targetId || '—',
     oldValue: summary(a.oldValue),
     newValue: summary(a.newValue),

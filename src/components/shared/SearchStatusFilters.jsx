@@ -17,7 +17,7 @@ export function SearchStatusFilters({
   const extraCount = Children.toArray(children).length
   const template = [
     'minmax(12rem,1.6fr)',
-    'minmax(9rem,0.8fr)',
+    options && 'minmax(9rem,0.8fr)',
     ...Array(extraCount).fill('minmax(9rem,0.9fr)'),
     range && 'minmax(15rem,1.3fr)',
     onClear && 'auto',
@@ -31,12 +31,14 @@ export function SearchStatusFilters({
           <label htmlFor={searchId}>Search</label>
           <SearchInput id={searchId} label={searchLabel} value={q} onChange={onSearchChange} placeholder={searchLabel} />
         </div>
-        <label className={filterLabel}>
-          <span>Status</span>
-          <select className={filterControl} value={status} onChange={(event) => onStatusChange(event.target.value)}>
-            {options.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
-          </select>
-        </label>
+        {options && (
+          <label className={filterLabel}>
+            <span>Status</span>
+            <select className={filterControl} value={status} onChange={(event) => onStatusChange(event.target.value)}>
+              {options.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </label>
+        )}
         {children}
         {range && <div className={cn('min-w-0 sm:col-span-2 xl:col-span-1')}><DateRangeFields {...range} onChange={onDateChange} /></div>}
         {onClear && (
