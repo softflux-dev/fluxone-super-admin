@@ -100,10 +100,15 @@ export function AddCompanyDialog({ open, onClose, onCreated }) {
       if (!verification.id) return
       const enterprise = planId === ENTERPRISE_DRAFT
       // The enterprise licence goes in the same request: the company and its licence are saved together or not at all.
-      const licence = enterprise ? (({ logo, ...rest }) => rest)(draftLicence) : null
+      // Requirement notes (Enterprise only) go with the company in the same request, next to the licence record.
+      const licenceAll = enterprise ? (({ logo, ...rest }) => rest)(draftLicence) : null
+      const { requirement = null, ...licence } = licenceAll || {}
       const c = await api.post('/super-admin/companies', {
-        ...data, emailVerificationId: verification.id, ...(licence ? { enterpriseLicense: licence } : {}),
+        ...data, emailVerificationId: verification.id, ...(licenceAll ? { enterpriseLicense: licence, requirement } : {}),
       })
+      if (c.requirementSkippedFiles?.length) {
+        toast('error', 'Company created. Some requirement files were not saved: ' + c.requirementSkippedFiles.map((f) => `${f.name} (${f.reason})`).join('; '))
+      }
       const customPlan = planId === CUSTOM_PLAN
       if (enterprise) {
         // The logo is added after the company exists, to the licence record (optional; a failure is reported, not hidden).

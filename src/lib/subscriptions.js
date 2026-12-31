@@ -109,7 +109,7 @@ export function usageState(used, limit) {
 }
 
 const money = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 })
-export const formatMoney = (amount, currency) => `${currency} ${money.format(amount)}`
+export const formatMoney = (amount, currency = 'PKR') => `${currency} ${money.format(amount)}`
 
 // ─── Dates (YYYY-MM-DD, noon local so time zones never shift the day) ───
 

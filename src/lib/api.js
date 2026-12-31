@@ -46,6 +46,19 @@ async function request(method, path, body) {
   throw new ApiError(json?.error || 'Something went wrong. Please try again.', res.status, json?.code)
 }
 
+// Loads a stored file with the session token and returns a local URL (previews, images in notes).
+export async function fetchBlobUrl(path) {
+  const token = tokenStore.get()
+  let res
+  try {
+    res = await fetch(`${BASE}${path}`, { headers: token ? { authorization: `Bearer ${token}` } : {}, cache: 'no-store' })
+  } catch {
+    throw new ApiError('Cannot reach the server. Check your connection and try again.')
+  }
+  if (!res.ok) throw new ApiError('The file could not be opened. Please try again.', res.status)
+  return URL.createObjectURL(await res.blob())
+}
+
 // Downloads a file (e.g. an invoice PDF) with the session token and saves it.
 export async function download(path, filename) {
   const token = tokenStore.get()

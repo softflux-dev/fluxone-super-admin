@@ -1,0 +1,17 @@
+/* Notes editor and saved notes share the same look. */
+.rte-body { min-height: 9rem; outline: none; font-size: 14px; line-height: 1.6; color: #18181b; }
+.rte-body p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: #a1a1aa; float: left; height: 0; pointer-events: none; }
+.rte-body h2, .rich-content h2 { font-size: 1.125rem; font-weight: 600; margin: .75rem 0 .375rem; }
+.rte-body h3, .rich-content h3 { font-size: 1rem; font-weight: 600; margin: .625rem 0 .25rem; }
+.rte-body h4, .rich-content h4 { font-size: .9375rem; font-weight: 600; margin: .5rem 0 .25rem; }
+.rte-body p, .rich-content p { margin: .375rem 0; }
+.rte-body ul, .rich-content ul { list-style: disc; padding-left: 1.25rem; margin: .375rem 0; }
+.rte-body ol, .rich-content ol { list-style: decimal; padding-left: 1.25rem; margin: .375rem 0; }
+.rte-body a, .rich-content a { color: #8e238f; text-decoration: underline; }
+.rte-body blockquote, .rich-content blockquote { border-left: 3px solid #e4e4e7; padding-left: .75rem; color: #52525b; }
+.rte-body code, .rich-content code { background: #f4f4f5; border-radius: 4px; padding: 0 .25rem; font-size: 13px; }
+.rte-body table, .rich-content table { border-collapse: collapse; width: 100%; margin: .5rem 0; }
+.rte-body th, .rte-body td, .rich-content th, .rich-content td { border: 1px solid #e4e4e7; padding: .375rem .5rem; vertical-align: top; text-align: left; }
+.rte-body th, .rich-content th { background: #fafafa; font-weight: 600; }
+.rte-body img, .rich-content img { max-width: 100%; height: auto; border-radius: 8px; margin: .5rem 0; }
+.rich-content { overflow-wrap: anywhere; font-size: 14px; line-height: 1.6; color: #18181b; }
