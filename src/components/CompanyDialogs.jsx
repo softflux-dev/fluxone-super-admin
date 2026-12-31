@@ -113,7 +113,8 @@ export function AddCompanyDialog({ open, onClose, onCreated }) {
         }
       } else if (customPlan) {
         // Now that the company exists, its custom plan is saved and assigned at once.
-        const customErr = await billing.createCustomTier(c.id, draftTier, true)
+        // "Assign to this company now" decides whether the plan is assigned; unchecked, the company is created without it.
+        const customErr = await billing.createCustomTier(c.id, draftTier, draftTier.assignNow !== false)
         if (customErr) toast('error', 'Company created, but its custom plan was not saved: ' + customErr + ' Add it from the account page.')
       } else {
         const planErr = await billing.assignPlan(c.id, planId) // a paid plan starts at its next billing date
@@ -179,7 +180,7 @@ export function AddCompanyDialog({ open, onClose, onCreated }) {
       <TierDialog open onClose={() => setCustomOpen(false)} custom tiers={tiers} companyCount={0}
         title="Create custom plan" description="Only this company can use it. It is assigned when the company is created."
         initial={{ name: '', description: '', price: 0, billingCycle: null, limits: null }}
-        onSave={({ assignNow, ...payload }) => { setDraftTier(payload); setPlanId(CUSTOM_PLAN); setPlanError(''); setCustomOpen(false) }} />
+        onSave={(payload) => { setDraftTier(payload); setPlanId(CUSTOM_PLAN); setPlanError(''); setCustomOpen(false) }} />
     )}
     {enterpriseOpen && (
       <EnterpriseLicenseDialog open draft company={{ name: v.name.trim() || 'Company' }} onClose={() => setEnterpriseOpen(false)}
